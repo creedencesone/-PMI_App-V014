@@ -7,6 +7,7 @@ dist/
 .env
 .env.*
 !.env.example
+scripts/recuperar-password.local.sh
 
 # Backups de base de datos (contienen datos reales)
 backups/

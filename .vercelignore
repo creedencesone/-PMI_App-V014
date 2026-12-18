@@ -1,0 +1,15 @@
+# ── Secretos / scripts locales: NO subir ──
+scripts/recuperar-password.local.sh
+
+# ── Herramientas de desarrollo locales ──
+.omo/
+.opencode/
+.codegraph/
+
+# ── Artefactos de trabajo (no son assets de la app desplegada) ──
+scripts/captura-gantt.cjs
+generate_manual.py
+gantt-preview.html
+INFORME_AUDITORIA_FUNCIONAL_20261217.md
+PMI_App_Installation_Guide.docx
+PMI_App_Installation_Guide.pdf
