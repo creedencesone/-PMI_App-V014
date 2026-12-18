@@ -34,6 +34,7 @@
             projectManager: 'persona', sponsor: 'persona', cliente: 'persona', stakeholders: 'lista:persona'
         }),
         requisitos: 'lista:requisito',
+        entregables: 'lista:entregable',
         riesgos: 'lista:riesgo',
         hitosFinancieros: 'lista:hitoFinanciero',
         elementosGantt: 'lista:elementoGantt',
@@ -50,6 +51,10 @@
         requisito: Object.freeze({
             codigo: 'textoCorto', necesidad: 'texto', tipo: 'textoCorto', origen: 'textoCorto',
             prioridad: 'textoCorto', criteriosAceptacion: 'texto', responsable: 'textoCorto'
+        }),
+        entregable: Object.freeze({
+            codigo: 'textoCorto', nombre: 'textoCorto', descripcion: 'texto',
+            fechaEntrega: 'fecha', estado: 'textoCorto', responsable: 'textoCorto', criteriosAceptacion: 'texto'
         }),
         riesgo: Object.freeze({
             nombre: 'textoCorto', categoria: 'textoCorto', probabilidad: 'entero5', impacto: 'entero5',
@@ -89,6 +94,7 @@
         { ruta: 'cliente', etiqueta: 'Cliente', origen: 'gobierno.cliente', tipo: 'persona' },
         { ruta: 'stakeholders', etiqueta: 'Interesados', origen: 'gobierno.stakeholders', tipo: 'lista', lista: 'stakeholders' },
         { ruta: 'requisitos', etiqueta: 'Requisitos', origen: 'requisitos', tipo: 'lista', lista: 'requisitos' },
+        { ruta: 'entregables', etiqueta: 'Entregables', origen: 'entregables', tipo: 'lista', lista: 'entregables' },
         { ruta: 'riesgos', etiqueta: 'Riesgos', origen: 'riesgos', tipo: 'lista', lista: 'riesgos' },
         { ruta: 'hitosFinancieros', etiqueta: 'Hitos financieros', origen: 'hitosFinancieros', tipo: 'lista', lista: 'hitosFinancieros' },
         { ruta: 'elementosGantt', etiqueta: 'Cronograma (EDT)', origen: 'elementosGantt', tipo: 'lista', lista: 'elementosGantt' },
@@ -661,8 +667,13 @@
             if (!/^(entregable|hito|objetivo|criterio)/i.test(linea.trim())) continue;
             const textoLinea = limpiarTexto(linea, 300);
             if (!textoLinea) continue;
-            if (/^entregable/i.test(textoLinea) && datos.identificacion.entregablesClave.length < MAX_ITEMS) {
-                datos.identificacion.entregablesClave.push(textoLinea);
+            if (/^entregable/i.test(textoLinea)) {
+                if (datos.identificacion.entregablesClave.length < MAX_ITEMS) {
+                    datos.identificacion.entregablesClave.push(textoLinea);
+                }
+                if (Array.isArray(datos.entregables) && datos.entregables.length < MAX_ITEMS) {
+                    datos.entregables.push({ nombre: textoLinea, codigo: '', descripcion: '', estado: 'pendiente', fechaEntrega: '', responsable: '', criteriosAceptacion: '' });
+                }
             } else if (/^criterio/i.test(textoLinea) && datos.identificacion.criteriosExito.length < MAX_ITEMS) {
                 datos.identificacion.criteriosExito.push(textoLinea);
             }
@@ -705,6 +716,15 @@
                     criteriosAceptacion: item.criteriosAceptacion || '', estado: 'pendiente',
                     responsable: item.responsable || '', fecha: fecha, aprobadoPor: '',
                     entregableId: '', wbsCode: ''
+                };
+            }
+            if (ruta === 'entregables') {
+                return {
+                    id: id, codigo: item.codigo || 'ENT-' + String(i + 1).padStart(3, '0'),
+                    nombre: item.nombre || '', descripcion: item.descripcion || '',
+                    estado: 'pendiente', fechaEntrega: item.fechaEntrega || '',
+                    responsable: item.responsable || '', criteriosAceptacion: item.criteriosAceptacion || '',
+                    fecha: fecha
                 };
             }
             if (ruta === 'riesgos') {

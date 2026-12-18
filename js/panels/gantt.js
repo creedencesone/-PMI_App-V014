@@ -1129,8 +1129,6 @@ function renderizarTimelineSVG(ordenArbol, elementos, fechaInicio, diasTotales, 
         });
     });
 
-    console.debug('[gantt] SVG render | elementos:', elementos.length, '| con inicio:', elementos.filter(e => e.inicio && e.inicio.length > 0).length, '| sin inicio:', elementos.filter(e => !e.inicio || e.inicio.length === 0).map(e => e.tipo + ':' + e.nombre));
-    console.debug('[gantt] barras dibujadas:', ordenArbol.filter(e => e.inicio).length, '| skip (sin fecha):', ordenArbol.filter(e => !e.inicio).map(e => e.tipo + ':' + e.nombre));
 
     svg.innerHTML = defs + gridHtml + connectionsHtml + barsHtml;
 
@@ -1866,7 +1864,6 @@ function guardarNuevoElementoGantt() {
         };
         if (!proyecto[cronogramaActivo.dataKey]) proyecto[cronogramaActivo.dataKey] = [];
         proyecto[cronogramaActivo.dataKey].push(nuevo);
-        console.debug('[gantt] NUEVO elemento añadido:', nuevo.nombre, '| tipo:', nuevo.tipo, '| inicio:', JSON.stringify(nuevo.inicio), '| dependeDe:', nuevo.dependeDe, '| duracion:', nuevo.duracion);
         autoScheduler(proyecto[cronogramaActivo.dataKey]);
         recalcularEdtAuto();
         if (typeof registrarBitacora === 'function') registrarBitacora('elemento', nuevo.id, 'crear', null, { id: nuevo.id, nombre: nuevo.nombre, tipo: nuevo.tipo });

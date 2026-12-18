@@ -109,7 +109,29 @@
                     <span><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg></span>
                 </button>
             </div>
-            <div class="nav-section" id="navProcesosFijo"><div class="nav-header" data-panel="procesos"><span class="nav-icon"><i data-feather="check-square" class="nav-feather"></i></span><span class="nav-title">Procesos</span></div></div>
+            <div class="sidebar-busqueda" style="padding:10px 16px 6px;">
+    <input type="text" id="sidebarBusqueda" aria-label="Buscar módulos" placeholder="Buscar módulo…" autocomplete="off" oninput="filtrarSidebar(this.value)" style="width:100%; box-sizing:border-box; padding:8px 10px; border:0.5px solid var(--border-color); border-radius:8px; background:transparent; color:inherit; font-size:13px;">
+</div>
+<script>
+function filtrarSidebar(q) {
+    q = (q || '').trim().toLowerCase();
+    var items = document.querySelectorAll('.nav-header[data-panel], .submenu-item[data-panel]');
+    if (!q) {
+        if (typeof AuthSystem !== 'undefined' && typeof aplicarRestriccionesPermisos === 'function') {
+            try { aplicarRestriccionesPermisos(AuthSystem.getCurrentUser()); } catch (e) {}
+        }
+        if (typeof actualizarVisibilidadGrupos === 'function') { try { actualizarVisibilidadGrupos(); } catch (e) {} }
+        return;
+    }
+    document.querySelectorAll('.nav-group').forEach(function (g) { g.style.display = ''; });
+    items.forEach(function (el) {
+        var txt = (el.textContent || '').toLowerCase();
+        var dp = (el.getAttribute('data-panel') || '').toLowerCase();
+        el.style.display = (txt.indexOf(q) !== -1 || dp.indexOf(q) !== -1) ? '' : 'none';
+    });
+}
+</script>
+<div class="nav-section" id="navProcesosFijo"><div class="nav-header" data-panel="procesos"><span class="nav-icon"><i data-feather="check-square" class="nav-feather"></i></span><span class="nav-title">Procesos</span></div></div>
             <div class="nav-group" data-fase="Inicio">
                 <div class="nav-group-body">
             <div class="nav-section"><div class="nav-header" data-panel="acta"><span class="nav-icon"><i data-feather="file-text" class="nav-feather"></i></span><span class="nav-title">Acta de Inicio</span></div></div>
@@ -125,6 +147,7 @@
             <div class="nav-group" data-fase="Planificación">
                 <div class="nav-group-body">
             <div class="nav-section"><div class="nav-header" data-panel="requisitos"><span class="nav-icon"><i data-feather="list" class="nav-feather"></i></span><span class="nav-title">Requisitos</span></div></div>
+                <div class="nav-section"><div class="nav-header" data-panel="entregables"><span class="nav-icon"><i data-feather="package" class="nav-feather"></i></span><span class="nav-title">Entregables</span></div></div>
             <div class="nav-section"><div class="nav-header" data-panel="cronograma"><span class="nav-icon"><i data-feather="fast-forward" class="nav-feather"></i></span><span class="nav-title">Cronograma Gantt</span></div></div>
             <div class="nav-section"><div class="nav-header has-submenu" data-submenu="recursos"><span class="nav-icon"><i data-feather="shopping-bag" class="nav-feather"></i></span><span class="nav-title">Recursos</span><span class="nav-arrow"><i data-feather="play-circle" class="nav-feather"></i></span></div>
                 <div class="submenu" data-submenu="recursos">
@@ -1083,6 +1106,38 @@
                     </table>
                 </div>
             </section>
+
+            <section id="panelEntregables" class="panel hidden" aria-labelledby="entTitulo">
+                <div class="panel-title">
+                    <h2 id="entTitulo"><i data-feather="package" class="nav-feather"></i> Entregables</h2>
+                    <p class="u-text-muted">Resultados verificables del proyecto. Créalos a mano o extráelos del contrato con la IA. Todo es editable.</p>
+                </div>
+                <div class="req-toolbar">
+                    <div class="req-resumen" id="entResumen">Sin entregables.</div>
+                    <button type="button" class="btn btn-primary" onclick="abrirModalEntregable(null)">
+                        <i data-feather="plus" class="nav-feather"></i> Nuevo entregable
+                    </button>
+                </div>
+                <div class="req-filtros">
+                    <input type="text" id="entFiltroTexto" aria-label="Buscar por código, nombre o responsable" placeholder="Buscar por código, nombre o responsable" oninput="renderizarEntregables()">
+                    <select id="entFiltroEstado" aria-label="Filtrar por estado" onchange="renderizarEntregables()">
+                        <option value="">Todos los estados</option>
+                        <option value="pendiente">Pendiente</option>
+                        <option value="en_curso">En curso</option>
+                        <option value="entregado">Entregado</option>
+                        <option value="aceptado">Aceptado</option>
+                        <option value="rechazado">Rechazado</option>
+                    </select>
+                </div>
+                <div class="req-tabla-wrap">
+                    <table class="req-tabla" aria-describedby="entTitulo">
+                        <thead><tr><th>Código</th><th>Entregable</th><th>Estado</th><th>Fecha entrega</th><th>Responsable</th><th>Acciones</th></tr></thead>
+                        <tbody id="entregablesBody"><tr><td colspan="6">Cargando entregables…</td></tr></tbody>
+                    </table>
+                </div>
+                <p class="req-hint">Los entregables extraídos del contrato llegan con estado <strong>Pendiente</strong>; márcalos como entregados/aceptados cuando se verifiquen.</p>
+            </section>
+
 
             <div id="panelCronograma" class="panel hidden">
                 <div class="panel-title crono-panel-title">
@@ -2864,6 +2919,7 @@
     <script src="js/panels/stakeholders.js?v=20261121l"></script>
     <script src="js/panels/organigrama.js?v=20261121l"></script>
     <script src="js/panels/requisitos.js?v=20261121l"></script>
+    <script src="js/panels/entregables.js?v=20261121l"></script>
     <script src="js/panels/cierre.js?v=20261121l"></script>
     <script src="js/core/permisos.js?v=20261121l"></script>
     <script src="js/core/calidad.js?v=20261121l"></script>

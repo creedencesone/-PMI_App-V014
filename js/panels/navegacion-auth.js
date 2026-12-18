@@ -28,6 +28,7 @@
             if(pid === 'importarcontrato' && typeof inicializarPanelImportarContrato === 'function') inicializarPanelImportarContrato();
             if(pid === 'procesos') renderizarProcesos();
             if(pid === 'requisitos' && typeof renderizarRequisitos === 'function') renderizarRequisitos();
+        if(pid === 'entregables' && typeof renderizarEntregables === 'function') renderizarEntregables();
             if(pid === 'roles') renderizarRoles();
             if(pid === 'viajes') { renderizarViajes(); }
             if(pid === 'avales') { renderizarAvales(); }
@@ -288,6 +289,7 @@
     renderizarStakeholders();
     renderizarProcesos();
     if (typeof renderizarRequisitos === 'function') renderizarRequisitos();
+            if (typeof renderizarEntregables === 'function') renderizarEntregables();
     renderizarEquipo();
     renderizarMateriales();
     renderizarServicios();

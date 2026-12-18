@@ -47,6 +47,7 @@ const PRECACHE_URLS = [
     '/js/panels/compartir.js?v=20261121l',
     '/js/panels/comunicaciones.js?v=20261121l',
     '/js/panels/edt-panel.js?v=20261121l',
+    '/js/panels/entregables.js?v=20261121l',
     '/js/panels/equipo-servicios.js?v=20261121l',
     '/js/panels/financiero-monedas.js?v=20261121l',
     '/js/panels/gantt.js?v=20261121l',

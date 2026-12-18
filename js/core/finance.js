@@ -89,7 +89,10 @@ function calcularROI(precioVenta, costeTotal) {
 function calcularVAN(flujos, tasaDescuento = 0.1) {
     let van = 0;
     (flujos || []).forEach(f => {
-        van += f.valor / Math.pow(1 + tasaDescuento, (f.mes || 1) / 12);
+        const valor = Number(f?.valor);
+        if (!isFinite(valor)) return; // flujo sin valor fiable: no contamina la VAN
+        const mes = Number(f?.mes) || 1;
+        van += valor / Math.pow(1 + tasaDescuento, mes / 12);
     });
     return van;
 }

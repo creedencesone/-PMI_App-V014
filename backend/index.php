@@ -45,9 +45,7 @@ try {
         echo '<code>POST /api/auth/login</code> — Iniciar sesión<br>';
         echo '<code>GET  /api/projects</code> — Listar proyectos<br>';
         echo '<code>POST /api/projects</code> — Crear proyecto<br><br>';
-        echo '💡 <strong>Usuario por defecto:</strong><br>';
-        echo 'Email: <code>admin@pmi.app</code><br>';
-        echo 'Pass:  <code>admin123</code><br><br>';
+        echo '💡 <strong>Acceso:</strong> inicia sesión con la cuenta registrada en la app.<br><br>';
         echo '🔌 <strong>Usar la app:</strong> abre <code>index.html</code> en el Finder<br>';
         echo '</div></div></body></html>';
         exit;
@@ -106,7 +104,7 @@ try {
 
     // Mostrar ayuda si alguien visita /api/auth/login en el navegador (GET)
     elseif ($uri === '/api/auth/login' && $method === 'GET') {
-        jsonError('Usa POST con email y password en el body. Ej: curl -X POST ... -d \'{"email":"admin@pmi.app","password":"admin123"}\'', 405);
+        jsonError('Usa POST con email y password en el body.', 405);
     }
     elseif ($uri === '/api/auth/me' && $method === 'GET') { handleMe(); }
 
@@ -139,6 +137,13 @@ try {
         // Servir archivos estáticos (frontend) para acceso desde móvil
         $staticPath = dirname(__DIR__) . $uri;
         if ($uri === '/' || $uri === '') $staticPath = dirname(__DIR__) . '/index.html';
+        // Seguridad: no servir ficheros sensibles (dotfiles, .env, BD, SQL, backend/)
+        $base = basename($staticPath);
+        if (str_starts_with($base, '.')
+            || preg_match('/\.(sqlite|sqlite3|db|sql|log|ini|pem|key|p12|pfx|sh|bash)$/i', $base)
+            || str_contains($uri, '/backend/') || str_contains($uri, '.env') || str_contains($uri, '/.git')) {
+            jsonError('Forbidden', 403);
+        }
         if (is_file($staticPath)) {
             $ext = pathinfo($staticPath, PATHINFO_EXTENSION);
             $mime = ['html' => 'text/html', 'css' => 'text/css', 'js' => 'application/javascript', 'json' => 'application/json', 'png' => 'image/png', 'jpg' => 'image/jpeg', 'svg' => 'image/svg+xml', 'ico' => 'image/x-icon', 'woff2' => 'font/woff2', 'map' => 'application/json'];

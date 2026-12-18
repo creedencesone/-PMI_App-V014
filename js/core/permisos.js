@@ -15,6 +15,7 @@ const PANEL_A_MODULO = Object.freeze({
     venta: 'finanzas', resumengastos: 'finanzas', seguros: 'finanzas', cashflow: 'finanzas',
     cronograma: 'cronograma', ejecucioncronograma: 'cronograma',
     requisitos: 'requisitos',
+    entregables: 'requisitos',
     riesgos: 'riesgos',
     stakeholders: 'stakeholders', raci: 'stakeholders', organigrama: 'stakeholders',
     procesos: 'procesos', agenda: 'procesos',
