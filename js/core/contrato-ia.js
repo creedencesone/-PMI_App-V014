@@ -16,6 +16,7 @@
     const CHUNK_OVERLAP = 250;
     const MAX_CHUNKS = 14;
     const MAX_ITEMS = 20;
+    const MAX_ENTREGABLES = 500;
     const FECHA_ISO = /^\d{4}-\d{2}-\d{2}$/;
     const MONEDAS = /^(EUR|USD|GBP|CHF|JPY|CNY|MXN|ARS|COP|CLP|PEN|BRL|INR|CAD|AUD|SEK|NOK|DKK|PLN|ZAR)$/;
 
@@ -54,7 +55,8 @@
         }),
         entregable: Object.freeze({
             codigo: 'textoCorto', nombre: 'textoCorto', descripcion: 'texto',
-            fechaEntrega: 'fecha', estado: 'textoCorto', responsable: 'textoCorto', criteriosAceptacion: 'texto'
+            fechaEntrega: 'fecha', estado: 'textoCorto', responsable: 'textoCorto',
+            criteriosAceptacion: 'texto', sitio: 'textoCorto', hito: 'textoCorto'
         }),
         riesgo: Object.freeze({
             nombre: 'textoCorto', categoria: 'textoCorto', probabilidad: 'entero5', impacto: 'entero5',
@@ -247,13 +249,14 @@
         const definiciones = DEFINICIONES_LISTA[claveLista] || {};
         const entrada = Array.isArray(valor) ? valor : [];
         const salida = [];
+        const limite = claveLista === 'entregable' ? MAX_ENTREGABLES : MAX_ITEMS;
         for (const item of entrada) {
             if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
             const normalizado = normalizarObjeto(item, definiciones);
             if (Object.keys(normalizado).some(function (k) { return !esVacio(normalizado[k]); })) {
                 salida.push(normalizado);
             }
-            if (salida.length >= MAX_ITEMS) break;
+            if (salida.length >= limite) break;
         }
         return salida;
     }
@@ -548,6 +551,8 @@
             plantilla + '. ' +
             'Reglas: fechas en ISO AAAA-MM-DD; importes como números sin símbolos ni separadores de miles; ' +
             'monedas ISO de tres letras; usa null para valores no mencionados y [] para listas vacías; ' +
+            'en entregables, extrae todos los productos, documentos o resultados verificables que el contrato exige entregar, cada uno como una fila independiente; incluye código, nombre, descripción, hito, sitio, fecha, responsable y criterios sólo cuando aparezcan explícitamente. ' +
+            'No confundas entregables con tareas, fases, cláusulas generales ni hitos de pago; no inventes ni deduzcas entregables. ' +
             'texto en español; no inventes, no deduzcas y no traduzcas nombres propios. ' +
             (total > 1 ? 'Este es el fragmento ' + indice + ' de ' + total + '; ignora lo que no aparezca en él. ' : '');
         const user = JSON.stringify({ fragmento: String(fragmento || '').slice(0, CHUNK_CHARS + 2000) });
@@ -586,7 +591,9 @@
                 if (entrada == null) continue;
                 if (typeof def === 'string') {
                     if (!Array.isArray(entrada)) continue;
+                    const limite = grupo === 'entregables' ? MAX_ENTREGABLES : MAX_ITEMS;
                     for (const item of entrada) {
+                        if (salida[grupo].length >= limite) break;
                         if (!item || typeof item !== 'object') continue;
                         const claves = salida[grupo].map(claveDeItem);
                         if (claves.indexOf(claveDeItem(item)) < 0) salida[grupo].push(item);
@@ -671,7 +678,7 @@
                 if (datos.identificacion.entregablesClave.length < MAX_ITEMS) {
                     datos.identificacion.entregablesClave.push(textoLinea);
                 }
-                if (Array.isArray(datos.entregables) && datos.entregables.length < MAX_ITEMS) {
+                if (Array.isArray(datos.entregables) && datos.entregables.length < MAX_ENTREGABLES) {
                     datos.entregables.push({ nombre: textoLinea, codigo: '', descripcion: '', estado: 'pendiente', fechaEntrega: '', responsable: '', criteriosAceptacion: '' });
                 }
             } else if (/^criterio/i.test(textoLinea) && datos.identificacion.criteriosExito.length < MAX_ITEMS) {
@@ -720,11 +727,11 @@
             }
             if (ruta === 'entregables') {
                 return {
-                    id: id, codigo: item.codigo || 'ENT-' + String(i + 1).padStart(3, '0'),
+                    id: id, codigo: item.codigo || '',
                     nombre: item.nombre || '', descripcion: item.descripcion || '',
                     estado: 'pendiente', fechaEntrega: item.fechaEntrega || '',
                     responsable: item.responsable || '', criteriosAceptacion: item.criteriosAceptacion || '',
-                    fecha: fecha
+                    sitio: item.sitio || '', hito: item.hito || '', fecha: fecha
                 };
             }
             if (ruta === 'riesgos') {
@@ -824,6 +831,51 @@
         };
     }
 
+    function fusionarEntregablesProyecto(actuales, importados) {
+        const salida = Array.isArray(actuales) ? actuales.slice() : [];
+        const codigos = new Set(salida.map(function (item) {
+            return String((item && item.codigo) || '').trim().toLocaleLowerCase();
+        }).filter(Boolean));
+        const nombres = new Set(salida.map(function (item) {
+            return String((item && item.nombre) || '').trim().toLocaleLowerCase();
+        }).filter(Boolean));
+        const importadosValidos = (Array.isArray(importados) ? importados : []).filter(function (item) {
+            return item && typeof item === 'object' && !Array.isArray(item);
+        });
+        // Reservar primero todos los códigos explícitos importados: así un
+        // correlativo generado nunca puede robar el código de otra fila.
+        const reservados = new Set();
+        for (const item of importadosValidos) {
+            const codigo = String(item.codigo || '').trim().toLocaleLowerCase();
+            if (codigo) reservados.add(codigo);
+        }
+        let maximoCodigo = salida.reduce(function (maximo, item) {
+            const match = String((item && item.codigo) || '').match(/^ENT-(\d+)$/i);
+            return match ? Math.max(maximo, Number(match[1])) : maximo;
+        }, 0);
+        for (const item of importadosValidos) {
+            const codigo = String(item.codigo || '').trim().toLocaleLowerCase();
+            const nombre = String(item.nombre || '').trim().toLocaleLowerCase();
+            if (!codigo && !nombre) continue;
+            if (codigo) {
+                if (codigos.has(codigo)) continue;
+                codigos.add(codigo);
+                salida.push(Object.assign({}, item));
+                continue;
+            }
+            if (nombres.has(nombre)) continue;
+            let codigoInterno;
+            do {
+                maximoCodigo += 1;
+                codigoInterno = 'ENT-' + String(maximoCodigo).padStart(3, '0');
+            } while (codigos.has(codigoInterno.toLocaleLowerCase()) || reservados.has(codigoInterno.toLocaleLowerCase()));
+            nombres.add(nombre);
+            codigos.add(codigoInterno.toLocaleLowerCase());
+            salida.push(Object.assign({}, item, { codigo: codigoInterno }));
+        }
+        return salida;
+    }
+
     function aplicarPropuestas(proyecto, seleccion, opciones) {
         if (!proyecto) return { aplicadas: 0, rutas: [] };
         const opcionesSeguras = opciones || {};
@@ -835,8 +887,11 @@
             const item = propuestas.find(function (p) { return p.id === id || p.ruta === id; });
             if (!item) continue;
             antes[item.ruta] = clon(obtenerEnRuta(proyecto, item.ruta));
-            ponerEnRuta(proyecto, item.ruta, clon(item.valorPropuesto));
-            for (const reflejo of (item.reflejos || [])) ponerEnRuta(proyecto, reflejo, clon(item.valorPropuesto));
+            const valor = item.ruta === 'entregables'
+                ? fusionarEntregablesProyecto(obtenerEnRuta(proyecto, item.ruta), item.valorPropuesto)
+                : clon(item.valorPropuesto);
+            ponerEnRuta(proyecto, item.ruta, valor);
+            for (const reflejo of (item.reflejos || [])) ponerEnRuta(proyecto, reflejo, clon(valor));
             rutas.push(item.ruta);
         }
         if (!rutas.length) return { aplicadas: 0, rutas: [] };

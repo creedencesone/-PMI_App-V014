@@ -64,7 +64,7 @@
             renderizarPropuesta(propuestaActual);
         } else if (vacio) {
             vacio.textContent = t('importarContrato_vacio',
-                'Sube un contrato en PDF, DOCX o TXT. El modelo local extraerá los datos PMI y podrás revisarlos antes de aplicarlos.');
+                'Sube un contrato en PDF, DOCX o TXT. La IA detectará posibles entregables y otros datos; podrás corregir cada entregable, seleccionar cuáles incorporar a Planificación > Entregables y revisar el resultado.');
             vacio.hidden = Boolean(controlador);
         }
         if (!controlador) {
@@ -90,6 +90,68 @@
         return String(valor == null ? '—' : valor).slice(0, 160);
     }
 
+    function campoEditableEntregable(clave, nombre, valor, opciones) {
+        const config = opciones || {};
+        const etiqueta = document.createElement('label');
+        etiqueta.className = 'importar-contrato-input';
+        const textoEtiqueta = document.createElement('span');
+        textoEtiqueta.textContent = nombre;
+        const campo = document.createElement(config.multilinea ? 'textarea' : 'input');
+        if (!config.multilinea) campo.type = config.tipo || 'text';
+        campo.value = String(valor == null ? '' : valor);
+        campo.dataset.entregableCampo = clave;
+        campo.setAttribute('aria-label', nombre);
+        etiqueta.append(textoEtiqueta, campo);
+        return etiqueta;
+    }
+
+    function renderizarEntregablesRevision(item) {
+        const entregables = Array.isArray(item && item.valorPropuesto) ? item.valorPropuesto : [];
+        if (!entregables.length) return null;
+        const fieldset = document.createElement('fieldset');
+        fieldset.className = 'importar-contrato-lista-entregables';
+        const leyenda = document.createElement('legend');
+        leyenda.textContent = 'Entregables detectados (' + entregables.length + ') · revisa y marca los que incorporarás';
+        fieldset.appendChild(leyenda);
+
+        const campos = [
+            ['codigo', 'Código'], ['nombre', 'Nombre'],
+            ['descripcion', 'Descripción', { multilinea: true }],
+            ['hito', 'Hito'], ['sitio', 'Sitio'],
+            ['fechaEntrega', 'Fecha de entrega', { tipo: 'date' }],
+            ['responsable', 'Responsable'],
+            ['criteriosAceptacion', 'Criterios de aceptación', { multilinea: true }]
+        ];
+        entregables.forEach(function (entregable, indice) {
+            const tarjeta = document.createElement('fieldset');
+            tarjeta.className = 'importar-contrato-entregable';
+            tarjeta.dataset.entregableIndex = String(indice);
+            const titulo = document.createElement('legend');
+            titulo.textContent = entregable.codigo || entregable.nombre || ('Entregable ' + (indice + 1));
+            tarjeta.appendChild(titulo);
+
+            const incluir = document.createElement('label');
+            incluir.className = 'importar-contrato-incluir';
+            const casilla = document.createElement('input');
+            casilla.type = 'checkbox';
+            casilla.checked = true;
+            casilla.dataset.ruta = 'entregables';
+            incluir.append(casilla, document.createTextNode(' Incluir en Planificación · Entregables'));
+            tarjeta.appendChild(incluir);
+
+            const camposGrid = document.createElement('div');
+            camposGrid.className = 'importar-contrato-entregable-campos';
+            campos.forEach(function (definicion) {
+                camposGrid.appendChild(campoEditableEntregable(
+                    definicion[0], definicion[1], entregable[definicion[0]], definicion[2]
+                ));
+            });
+            tarjeta.appendChild(camposGrid);
+            fieldset.appendChild(tarjeta);
+        });
+        return fieldset;
+    }
+
     function renderizarPropuesta(propuesta) {
         const contenedor = texto('contratoPropuesta');
         if (!contenedor) return;
@@ -110,7 +172,10 @@
         leyenda.textContent = t('importarContrato_revisar', 'Revisa los campos extraídos');
         campo.appendChild(leyenda);
 
+        let tieneCampos = false;
         for (const item of lista) {
+            if (item.ruta === 'entregables') continue;
+            tieneCampos = true;
             const etiqueta = document.createElement('label');
             etiqueta.className = 'importar-contrato-opcion';
             const casilla = document.createElement('input');
@@ -132,7 +197,10 @@
             bloque.appendChild(detalle);
             campo.appendChild(bloque);
         }
-        contenedor.appendChild(campo);
+        if (tieneCampos) contenedor.appendChild(campo);
+        const propuestaEntregables = lista.find(function (item) { return item.ruta === 'entregables'; });
+        const revisionEntregables = renderizarEntregablesRevision(propuestaEntregables);
+        if (revisionEntregables) contenedor.appendChild(revisionEntregables);
 
         if (puedeAplicar()) {
             const aplicar = document.createElement('button');
@@ -261,16 +329,49 @@
     async function aplicarExtraccionContratoDesdeUI() {
         if (!propuestaActual || !puedeAplicar()) return;
         const contenedor = texto('contratoPropuesta');
-        const seleccion = contenedor
+        const seleccionSet = new Set(contenedor
             ? Array.from(contenedor.querySelectorAll('input[type="checkbox"]:checked'))
                 .map(function (casilla) { return casilla.dataset.ruta; })
-            : [];
+                .filter(Boolean)
+            : []);
+        const propuestaEntregables = propuestaActual.propuestas.find(function (item) { return item.ruta === 'entregables'; });
+        let entregablesRevisados = [];
+        if (propuestaEntregables && contenedor) {
+            entregablesRevisados = Array.from(contenedor.querySelectorAll('.importar-contrato-entregable'))
+                .filter(function (tarjeta) {
+                    const casilla = tarjeta.querySelector('input[type="checkbox"][data-ruta="entregables"]');
+                    return casilla && casilla.checked;
+                })
+                .map(function (tarjeta) {
+                    const indice = Number(tarjeta.dataset.entregableIndex);
+                    const item = Object.assign({}, propuestaEntregables.valorPropuesto[indice] || {});
+                    tarjeta.querySelectorAll('[data-entregable-campo]').forEach(function (campo) {
+                        item[campo.dataset.entregableCampo] = campo.value.trim();
+                    });
+                    return item;
+                });
+            if (entregablesRevisados.some(function (item) { return !item.nombre; })) {
+                const campoNombre = contenedor.querySelector('.importar-contrato-entregable [data-entregable-campo="nombre"]');
+                if (campoNombre) campoNombre.focus();
+                estado('Completa el nombre de cada entregable marcado o desmarca esa fila.');
+                return;
+            }
+            if (entregablesRevisados.length) seleccionSet.add('entregables');
+            else seleccionSet.delete('entregables');
+        }
+        const seleccion = Array.from(seleccionSet);
         if (!seleccion.length) {
-            estado(t('importarContrato_selecciona', 'Marca al menos un campo para aplicar.'));
+            estado(t('importarContrato_selecciona', 'Marca al menos un campo o entregable para aplicar.'));
             return;
         }
+        const tieneEntregablesSeleccionados = seleccionSet.has('entregables') && entregablesRevisados.length > 0;
+        const propuestas = propuestaActual.propuestas.map(function (item) {
+            return item.ruta === 'entregables'
+                ? Object.assign({}, item, { valorPropuesto: entregablesRevisados })
+                : item;
+        });
         const resultado = ContratoIA.aplicarPropuestas(proyectoActivo(), seleccion, {
-            propuestas: propuestaActual.propuestas,
+            propuestas: propuestas,
             metadata: propuestaActual.metadata
         });
         propuestaActual = null;
@@ -283,7 +384,9 @@
         if (typeof cargarProyecto === 'function') {
             try {
                 await cargarProyecto();
-                if (typeof mostrarPanel === 'function') mostrarPanel('ImportarContrato', { url: false });
+                if (typeof mostrarPanel === 'function') {
+                    mostrarPanel(tieneEntregablesSeleccionados ? 'Entregables' : 'ImportarContrato', { url: false });
+                }
             } catch (_) { /* la propuesta ya quedó guardada */ }
         }
     }

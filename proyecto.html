@@ -271,7 +271,7 @@ function filtrarSidebar(q) {
                 <div class="panel-title">
                     <h2 id="importarContratoTitulo"><i data-feather="upload-cloud" class="nav-feather"></i> <span id="importarContratoTituloTexto">Importar contrato con IA</span></h2>
                 </div>
-                <p id="contratoVacio" class="text-secondary">Sube un contrato en PDF, DOCX o TXT. El modelo local extraerá los datos PMI y podrás revisarlos antes de aplicarlos.</p>
+                <p id="contratoVacio" class="text-secondary">Sube un contrato en PDF, DOCX o TXT. La IA detectará posibles entregables y otros datos; podrás corregir cada entregable, seleccionar cuáles incorporar a Planificación > Entregables y revisar el resultado.</p>
                 <div class="form-group">
                     <label for="contratoArchivo" id="contratoArchivoLabel">Documento del contrato (PDF, DOCX o TXT)</label>
                     <input type="file" id="contratoArchivo" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain">
@@ -1110,13 +1110,13 @@ function filtrarSidebar(q) {
             <section id="panelEntregables" class="panel hidden" aria-labelledby="entTitulo">
                 <div class="panel-title">
                     <h2 id="entTitulo"><i data-feather="package" class="nav-feather"></i> Entregables</h2>
-                    <p class="u-text-muted">Resultados verificables del proyecto, controlados por <strong>sitio</strong> y <strong>hito</strong>. Créalos a mano, cárgalos del dataset del contratista o extráelos con la IA. Todo es editable.</p>
+                    <p class="u-text-muted">Resultados verificables del proyecto. Importa un contrato con IA para identificar entregables, revisarlos y decidir cuáles incorporar. Todo se puede editar.</p>
                 </div>
                 <div class="req-toolbar">
                     <div class="req-resumen" id="entResumen">Sin entregables.</div>
                     <div class="req-toolbar-acciones">
-                        <button type="button" class="btn btn-secondary" onclick="cargarEntregablesContrato()" title="Cargar los 151 entregables del dataset del contratista, por sitio y hito">
-                            <i data-feather="download" class="nav-feather"></i> Cargar entregables del contrato
+                        <button type="button" class="btn btn-secondary" onclick="mostrarPanel('ImportarContrato')">
+                            <i data-feather="upload-cloud" class="nav-feather"></i> Importar contrato con IA
                         </button>
                         <button type="button" class="btn btn-primary" onclick="abrirModalEntregable(null)">
                             <i data-feather="plus" class="nav-feather"></i> Nuevo entregable
@@ -1154,7 +1154,6 @@ function filtrarSidebar(q) {
                         <tbody id="entregablesBody"><tr><td colspan="8">Cargando entregables…</td></tr></tbody>
                     </table>
                 </div>
-                <p class="req-hint">Dataset del contratista: 151 códigos · 18 sitios · 6 hitos (Anticipo, SDD, FAT, Embarque, Instalación, SAT). «Cargar entregables del contrato» añade los códigos que faltan sin duplicar los existentes; el estado se cambia por fila y se guarda en el proyecto.</p>
             </section>
 
 
@@ -2906,7 +2905,7 @@ function filtrarSidebar(q) {
 
     <!-- Módulos base -->
     <script src="js/config-global.js?v=20261121l"></script>
-    <script src="js/i18n.js?v=20261121l"></script>
+    <script src="js/i18n.js?v=20261219d"></script>
     <script src="js/utils.js?v=20261121l"></script>
     <script src="js/core/collections.js?v=20261121l"></script>
     <script src="js/services/DataService.js?v=20261121l"></script>
@@ -2920,7 +2919,7 @@ function filtrarSidebar(q) {
     <script src="js/core/ui.js?v=20261121l"></script>
     <script src="js/core/wbs.js?v=20261121l"></script>
     <script src="js/core/audit.js?v=20261121l"></script>
-    <script src="js/core/contrato-ia.js?v=20261121l"></script>
+    <script src="js/core/contrato-ia.js?v=20261219d"></script>
     <script src="js/core/linea-base.js?v=20261121l"></script>
     <script src="js/core/raci.js?v=20261121l"></script>
 
@@ -2938,8 +2937,7 @@ function filtrarSidebar(q) {
     <script src="js/panels/stakeholders.js?v=20261121l"></script>
     <script src="js/panels/organigrama.js?v=20261121l"></script>
     <script src="js/panels/requisitos.js?v=20261121l"></script>
-    <script src="js/panels/entregables.js?v=20261219b"></script>
-    <script src="js/panels/entregables-contrato.js?v=20261219b"></script>
+    <script src="js/panels/entregables.js?v=20261219d"></script>
     <script src="js/panels/cierre.js?v=20261121l"></script>
     <script src="js/core/permisos.js?v=20261121l"></script>
     <script src="js/core/calidad.js?v=20261121l"></script>
@@ -2953,7 +2951,7 @@ function filtrarSidebar(q) {
     <script src="js/panels/import-export.js?v=20261121l"></script>
     <script src="js/services/LocalAIService.js?v=20261121l"></script>
     <script src="js/panels/ia-analisis.js?v=20261121l"></script>
-    <script src="js/panels/importar-contrato-ia.js?v=20261121l"></script>
+    <script src="js/panels/importar-contrato-ia.js?v=20261219d"></script>
     <script src="js/panels/panel-agentes.js?v=20261121l"></script>
     <script src="js/panels/panel-salud.js?v=20261121l"></script>
     <script src="js/panels/panel-informe.js?v=20261121l"></script>

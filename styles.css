@@ -6556,6 +6556,14 @@ html:not([data-theme="light"]) .pm-col-green .pm-col-subtitle { color: #FFFFFF !
 .importar-contrato-opcion { display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
 .importar-contrato-opcion input { width: 18px; height: 18px; accent-color: var(--color-primary, #007AFF); }
 .importar-contrato-campo p { margin: 4px 0 0 26px; font-size: 0.875rem; overflow-wrap: anywhere; }
+.importar-contrato-lista-entregables { margin-top: 16px !important; }
+.importar-contrato-entregable { margin: 12px 0 !important; padding: 12px !important; }
+.importar-contrato-incluir { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-weight: 600; }
+.importar-contrato-incluir input { width: 18px; height: 18px; accent-color: var(--color-primary, #007AFF); }
+.importar-contrato-entregable-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.importar-contrato-input { display: flex; flex-direction: column; gap: 4px; font-size: 0.875rem; }
+.importar-contrato-input input, .importar-contrato-input textarea { width: 100%; min-width: 0; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--border-default, rgba(127, 127, 127, 0.3)); border-radius: 8px; color: var(--text-primary, inherit); background: var(--bg-surface, transparent); font: inherit; }
+.importar-contrato-input textarea { min-height: 68px; resize: vertical; }
 @media (prefers-reduced-motion: reduce) {
     #panelImportarContrato *, #panelImportarContrato *::before, #panelImportarContrato *::after {
         animation: none !important;
@@ -6565,7 +6573,7 @@ html:not([data-theme="light"]) .pm-col-green .pm-col-subtitle { color: #FFFFFF !
 
 
 /* ============================================================
-   ENTREGABLES — KPIs y matriz por sitio y hito (dataset del contratista)
+   ENTREGABLES — KPIs y matriz por sitio y hito (datos del proyecto actual)
    ============================================================ */
 .req-toolbar-acciones { display: flex; gap: 8px; flex-wrap: wrap; }
 .ent-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin: 12px 0 16px; }

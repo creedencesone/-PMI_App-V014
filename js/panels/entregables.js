@@ -5,8 +5,7 @@
 // Script clásico global: expone funciones en window para el HTML y los tests.
 // Un entregable es un resultado verificable del proyecto: nombre, hito,
 // sitio, estado, responsable y criterios de aceptación. Se puede crear a
-// mano, cargarse del dataset del contratista (entregables-contrato.js) o extraerse
-// del contrato con la IA (ContratoIA). Todo editable.
+// mano o importar desde cualquier contrato con la IA. Todo editable.
 
 const ENT_ESTADOS = Object.freeze({
     // Vocabulario base PMI (se conserva para entregables manuales/legacy)
@@ -15,15 +14,15 @@ const ENT_ESTADOS = Object.freeze({
     entregado: 'Entregado',
     aceptado: 'Aceptado',
     rechazado: 'Rechazado',
-    // Vocabulario del dataset del contratista (Anexo D / D2.1)
+    // Estados habituales de importación (se mantienen por compatibilidad)
     no_comenzado: 'No comenzado',
     en_desarrollo: 'En desarrollo',
     en_revision_interna: 'En revisión interna',
     con_observaciones: 'Con observaciones',
-    entregado_indra: 'Entregado a INDRA',
+    entregado_indra: 'Entregado al cliente',
     aprobado: 'Aprobado',
-    pend_desbloqueo_geci: 'Pendiente de desbloqueo de GECI',
-    pend_desbloqueo_indra: 'Pendiente de desbloqueo de INDRA',
+    pend_desbloqueo_geci: 'Pendiente de desbloqueo del equipo',
+    pend_desbloqueo_indra: 'Pendiente de desbloqueo del cliente',
     pend_actualizar: 'Pendiente de actualizar',
     no_aplica: 'No aplica'
 });
@@ -106,28 +105,30 @@ function puedeEditarEntregables() {
     return AuthSystem.puedeEditarModulo(proyectoId, 'requisitos');
 }
 
-// ---------- Hitos y sitios (dataset del contrato si está disponible) ----------
+// ---------- Hitos y sitios del proyecto actual ----------
 
 function entHitosConocidos() {
-    const hitos = [];
-    if (typeof DATASET_CONTRATO !== 'undefined' && Array.isArray(DATASET_CONTRATO.hitos)) {
-        DATASET_CONTRATO.hitos.forEach(h => hitos.push({ id: h.id, codigo: h.codigo, nombre: h.nombre, corto: h.corto }));
-    }
-    return hitos;
+    const vistos = new Set();
+    return entLista().map(e => String(e.hito || '').trim()).filter(h => {
+        if (!h || vistos.has(h)) return false;
+        vistos.add(h);
+        return true;
+    }).map(h => ({ id: h, nombre: h }));
 }
 
 function entSitiosConocidos() {
-    const sitios = [];
-    if (typeof DATASET_CONTRATO !== 'undefined' && Array.isArray(DATASET_CONTRATO.sitios)) {
-        DATASET_CONTRATO.sitios.forEach(s => sitios.push(s.id));
-    }
-    return sitios;
+    const vistos = new Set();
+    return entLista().map(e => String(e.sitio || '').trim()).filter(s => {
+        if (!s || vistos.has(s)) return false;
+        vistos.add(s);
+        return true;
+    });
 }
 
 function entHitoLabel(hito) {
     if (!hito) return '—';
     const h = entHitosConocidos().find(x => x.id === hito);
-    return h ? `${h.codigo} · ${h.corto}` : hito;
+    return h ? (h.codigo && h.corto ? `${h.codigo} · ${h.corto}` : (h.nombre || h.id)) : hito;
 }
 
 function entOpcionesHito() {

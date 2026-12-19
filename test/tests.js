@@ -1632,3 +1632,58 @@ QUnit.test('sólo se aplican los campos marcados y queda bitácora', assert => {
         global.guardarProyecto = originales.guardar;
     }
 });
+
+QUnit.test('la extracción conserva listas largas de entregables y sus datos de planificación', assert => {
+    const entregables = Array.from({ length: 151 }, (_, i) => ({
+        codigo: 'D-' + String(i + 1).padStart(3, '0'),
+        nombre: 'Documento contractual ' + (i + 1),
+        sitio: 'Sitio ' + ((i % 18) + 1),
+        hito: 'H' + String((i % 6) + 1).padStart(2, '0')
+    }));
+    const datos = ContratoIA.normalizarExtraccion(JSON.stringify({ entregables }));
+    assert.strictEqual(datos.entregables.length, 151, 'no trunca el contrato al límite genérico de listas');
+    assert.strictEqual(datos.entregables[0].sitio, 'Sitio 1');
+    assert.strictEqual(datos.entregables[0].hito, 'H01');
+});
+
+QUnit.test('aplicar entregables del contrato añade sin reemplazar ni duplicar los existentes', assert => {
+    const proyecto = { id: 8, entregables: [
+        { id: 'manual-1', codigo: 'D-001', nombre: 'Nombre revisado por usuario', estado: 'en_curso' },
+        { id: 'manual-2', codigo: 'MAN-002', nombre: 'Entregable manual' }
+    ] };
+    const propuestas = [{ id: 'entregables', ruta: 'entregables', valorPropuesto: [
+        { id: 100, codigo: 'D-001', nombre: 'Nombre del contrato' },
+        { id: 101, codigo: 'D-002', nombre: 'Nuevo del contrato' }
+    ], reflejos: [] }];
+    ContratoIA.aplicarPropuestas(proyecto, ['entregables'], { propuestas, guardar: false });
+    assert.strictEqual(proyecto.entregables.length, 3);
+    assert.strictEqual(proyecto.entregables[0].nombre, 'Nombre revisado por usuario', 'conserva la fila existente');
+    assert.strictEqual(proyecto.entregables[2].codigo, 'D-002');
+});
+
+QUnit.test('entregables importados sin código reciben un correlativo libre', assert => {
+    const datos = ContratoIA.normalizarExtraccion(JSON.stringify({ entregables: [{ nombre: 'Sin código' }] }));
+    const propuesta = ContratoIA.proponerCambios({ entregables: [] }, datos);
+    const proyecto = { entregables: [{ id: 'manual', codigo: 'ENT-001', nombre: 'Manual' }] };
+    ContratoIA.aplicarPropuestas(proyecto, ['entregables'], {
+        propuestas: propuesta.propuestas, guardar: false
+    });
+    assert.strictEqual(proyecto.entregables.length, 2);
+    assert.strictEqual(proyecto.entregables[1].codigo, 'ENT-002');
+});
+
+QUnit.test('la fusión no pierde filas cuando un código explícito coincide con un correlativo generado', assert => {
+    const propuestas = [{ id: 'entregables', ruta: 'entregables', valorPropuesto: [
+        { nombre: 'Sin código' },
+        { codigo: 'ENT-001', nombre: 'Explícito' }
+    ], reflejos: [] }];
+    const proyecto = { entregables: [] };
+    ContratoIA.aplicarPropuestas(proyecto, ['entregables'], { propuestas, guardar: false });
+    assert.strictEqual(proyecto.entregables.length, 2, 'conserva ambas filas');
+    const explicita = proyecto.entregables.find(e => e.codigo === 'ENT-001');
+    const generada = proyecto.entregables.find(e => e.codigo === 'ENT-002');
+    assert.ok(explicita, 'la fila con código explícito se conserva');
+    assert.strictEqual(explicita.nombre, 'Explícito');
+    assert.ok(generada, 'la fila sin código recibe un correlativo libre');
+    assert.strictEqual(generada.nombre, 'Sin código');
+});
