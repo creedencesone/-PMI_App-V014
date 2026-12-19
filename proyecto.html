@@ -1110,12 +1110,12 @@ function filtrarSidebar(q) {
             <section id="panelEntregables" class="panel hidden" aria-labelledby="entTitulo">
                 <div class="panel-title">
                     <h2 id="entTitulo"><i data-feather="package" class="nav-feather"></i> Entregables</h2>
-                    <p class="u-text-muted">Resultados verificables del proyecto, controlados por <strong>sitio</strong> y <strong>hito</strong> (estructura del contrato CONGO · GE1G5D592). Créalos a mano, cárgalos del contrato con la IA o desde el dataset del subcontrato. Todo es editable.</p>
+                    <p class="u-text-muted">Resultados verificables del proyecto, controlados por <strong>sitio</strong> y <strong>hito</strong>. Créalos a mano, cárgalos del dataset del contratista o extráelos con la IA. Todo es editable.</p>
                 </div>
                 <div class="req-toolbar">
                     <div class="req-resumen" id="entResumen">Sin entregables.</div>
                     <div class="req-toolbar-acciones">
-                        <button type="button" class="btn btn-secondary" onclick="cargarEntregablesContrato()" title="Cargar los 151 entregables del contrato CONGO (GE1G5D592), por sitio y hito">
+                        <button type="button" class="btn btn-secondary" onclick="cargarEntregablesContrato()" title="Cargar los 151 entregables del dataset del contratista, por sitio y hito">
                             <i data-feather="download" class="nav-feather"></i> Cargar entregables del contrato
                         </button>
                         <button type="button" class="btn btn-primary" onclick="abrirModalEntregable(null)">
@@ -1154,7 +1154,7 @@ function filtrarSidebar(q) {
                         <tbody id="entregablesBody"><tr><td colspan="8">Cargando entregables…</td></tr></tbody>
                     </table>
                 </div>
-                <p class="req-hint">Estructura del contrato CONGO (GE1G5D592): 151 códigos · 18 sitios · 6 hitos (Anticipo, SDD, FAT, Embarque, Instalación, SAT). «Cargar entregables del contrato» añade los códigos que faltan sin duplicar los existentes; el estado se cambia por fila y se guarda en el proyecto.</p>
+                <p class="req-hint">Dataset del contratista: 151 códigos · 18 sitios · 6 hitos (Anticipo, SDD, FAT, Embarque, Instalación, SAT). «Cargar entregables del contrato» añade los códigos que faltan sin duplicar los existentes; el estado se cambia por fila y se guarda en el proyecto.</p>
             </section>
 
 
@@ -2938,8 +2938,8 @@ function filtrarSidebar(q) {
     <script src="js/panels/stakeholders.js?v=20261121l"></script>
     <script src="js/panels/organigrama.js?v=20261121l"></script>
     <script src="js/panels/requisitos.js?v=20261121l"></script>
-    <script src="js/panels/entregables.js?v=20261219a"></script>
-    <script src="js/panels/entregables-contrato.js?v=20261219a"></script>
+    <script src="js/panels/entregables.js?v=20261219b"></script>
+    <script src="js/panels/entregables-contrato.js?v=20261219b"></script>
     <script src="js/panels/cierre.js?v=20261121l"></script>
     <script src="js/core/permisos.js?v=20261121l"></script>
     <script src="js/core/calidad.js?v=20261121l"></script>

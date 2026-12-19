@@ -1,11 +1,11 @@
 // ============================================================
 // ENTREGABLES DEL PROYECTO — Planificación PMI (B.2)
-// Estructura CONGO: entregables por sitio y por hito.
+// Entregables por sitio y por hito (dataset del contratista).
 // ============================================================
 // Script clásico global: expone funciones en window para el HTML y los tests.
 // Un entregable es un resultado verificable del proyecto: nombre, hito,
 // sitio, estado, responsable y criterios de aceptación. Se puede crear a
-// mano, cargarse del contrato CONGO (entregables-contrato.js) o extraerse
+// mano, cargarse del dataset del contratista (entregables-contrato.js) o extraerse
 // del contrato con la IA (ContratoIA). Todo editable.
 
 const ENT_ESTADOS = Object.freeze({
@@ -15,7 +15,7 @@ const ENT_ESTADOS = Object.freeze({
     entregado: 'Entregado',
     aceptado: 'Aceptado',
     rechazado: 'Rechazado',
-    // Vocabulario del contrato CONGO (Anexo D / D2.1)
+    // Vocabulario del dataset del contratista (Anexo D / D2.1)
     no_comenzado: 'No comenzado',
     en_desarrollo: 'En desarrollo',
     en_revision_interna: 'En revisión interna',
@@ -110,16 +110,16 @@ function puedeEditarEntregables() {
 
 function entHitosConocidos() {
     const hitos = [];
-    if (typeof CONGO_DATASET !== 'undefined' && Array.isArray(CONGO_DATASET.hitos)) {
-        CONGO_DATASET.hitos.forEach(h => hitos.push({ id: h.id, codigo: h.codigo, nombre: h.nombre, corto: h.corto }));
+    if (typeof DATASET_CONTRATO !== 'undefined' && Array.isArray(DATASET_CONTRATO.hitos)) {
+        DATASET_CONTRATO.hitos.forEach(h => hitos.push({ id: h.id, codigo: h.codigo, nombre: h.nombre, corto: h.corto }));
     }
     return hitos;
 }
 
 function entSitiosConocidos() {
     const sitios = [];
-    if (typeof CONGO_DATASET !== 'undefined' && Array.isArray(CONGO_DATASET.sitios)) {
-        CONGO_DATASET.sitios.forEach(s => sitios.push(s.id));
+    if (typeof DATASET_CONTRATO !== 'undefined' && Array.isArray(DATASET_CONTRATO.sitios)) {
+        DATASET_CONTRATO.sitios.forEach(s => sitios.push(s.id));
     }
     return sitios;
 }

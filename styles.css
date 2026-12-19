@@ -6565,7 +6565,7 @@ html:not([data-theme="light"]) .pm-col-green .pm-col-subtitle { color: #FFFFFF !
 
 
 /* ============================================================
-   ENTREGABLES — KPIs y matriz por sitio y hito (estructura CONGO · GE1G5D592)
+   ENTREGABLES — KPIs y matriz por sitio y hito (dataset del contratista)
    ============================================================ */
 .req-toolbar-acciones { display: flex; gap: 8px; flex-wrap: wrap; }
 .ent-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin: 12px 0 16px; }
