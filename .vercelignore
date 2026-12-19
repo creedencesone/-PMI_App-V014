@@ -8,6 +8,7 @@ scripts/recuperar-password.local.sh
 
 # ── Artefactos de trabajo (no son assets de la app desplegada) ──
 scripts/captura-gantt.cjs
+gantt*.png
 generate_manual.py
 gantt-preview.html
 INFORME_AUDITORIA_FUNCIONAL_20261217.md
