@@ -1110,32 +1110,51 @@ function filtrarSidebar(q) {
             <section id="panelEntregables" class="panel hidden" aria-labelledby="entTitulo">
                 <div class="panel-title">
                     <h2 id="entTitulo"><i data-feather="package" class="nav-feather"></i> Entregables</h2>
-                    <p class="u-text-muted">Resultados verificables del proyecto. Créalos a mano o extráelos del contrato con la IA. Todo es editable.</p>
+                    <p class="u-text-muted">Resultados verificables del proyecto, controlados por <strong>sitio</strong> y <strong>hito</strong> (estructura del contrato CONGO · GE1G5D592). Créalos a mano, cárgalos del contrato con la IA o desde el dataset del subcontrato. Todo es editable.</p>
                 </div>
                 <div class="req-toolbar">
                     <div class="req-resumen" id="entResumen">Sin entregables.</div>
-                    <button type="button" class="btn btn-primary" onclick="abrirModalEntregable(null)">
-                        <i data-feather="plus" class="nav-feather"></i> Nuevo entregable
-                    </button>
+                    <div class="req-toolbar-acciones">
+                        <button type="button" class="btn btn-secondary" onclick="cargarEntregablesContrato()" title="Cargar los 151 entregables del contrato CONGO (GE1G5D592), por sitio y hito">
+                            <i data-feather="download" class="nav-feather"></i> Cargar entregables del contrato
+                        </button>
+                        <button type="button" class="btn btn-primary" onclick="abrirModalEntregable(null)">
+                            <i data-feather="plus" class="nav-feather"></i> Nuevo entregable
+                        </button>
+                    </div>
+                </div>
+                <div class="ent-kpis" id="entKpis" aria-label="Indicadores de entregables">
+                    <div class="ent-kpi"><span class="ent-kpi-valor" id="entKpiTotal">0</span><span class="ent-kpi-label">Total</span></div>
+                    <div class="ent-kpi"><span class="ent-kpi-valor" id="entKpiPendientes">0</span><span class="ent-kpi-label">Pendientes</span></div>
+                    <div class="ent-kpi"><span class="ent-kpi-valor" id="entKpiCurso">0</span><span class="ent-kpi-label">En curso</span></div>
+                    <div class="ent-kpi"><span class="ent-kpi-valor" id="entKpiCerrados">0</span><span class="ent-kpi-label">Cerrados</span></div>
+                    <div class="ent-kpi"><span class="ent-kpi-valor" id="entKpiAvance">0%</span><span class="ent-kpi-label">Avance</span></div>
                 </div>
                 <div class="req-filtros">
-                    <input type="text" id="entFiltroTexto" aria-label="Buscar por código, nombre o responsable" placeholder="Buscar por código, nombre o responsable" oninput="renderizarEntregables()">
+                    <input type="text" id="entFiltroTexto" aria-label="Buscar por código, nombre, responsable o sitio" placeholder="Buscar por código, nombre, responsable o sitio" oninput="renderizarEntregables()">
+                    <select id="entFiltroHito" aria-label="Filtrar por hito" onchange="renderizarEntregables()">
+                        <option value="">Todos los hitos</option>
+                    </select>
+                    <select id="entFiltroSitio" aria-label="Filtrar por sitio" onchange="renderizarEntregables()">
+                        <option value="">Todos los sitios</option>
+                    </select>
                     <select id="entFiltroEstado" aria-label="Filtrar por estado" onchange="renderizarEntregables()">
                         <option value="">Todos los estados</option>
-                        <option value="pendiente">Pendiente</option>
-                        <option value="en_curso">En curso</option>
-                        <option value="entregado">Entregado</option>
-                        <option value="aceptado">Aceptado</option>
-                        <option value="rechazado">Rechazado</option>
                     </select>
+                </div>
+                <h3 class="ent-matriz-titulo">Matriz de entregables por sitio y hito</h3>
+                <div class="req-tabla-wrap u-overflow-x-auto" tabindex="0" role="region" aria-label="Matriz de entregables por sitio y hito, desplazable horizontalmente">
+                    <table class="req-tabla ent-matriz" id="entMatrizTabla" aria-describedby="entTitulo">
+                        <tbody><tr><td class="u-text-center">Sin entregables que mostrar.</td></tr></tbody>
+                    </table>
                 </div>
                 <div class="req-tabla-wrap">
                     <table class="req-tabla" aria-describedby="entTitulo">
-                        <thead><tr><th>Código</th><th>Entregable</th><th>Estado</th><th>Fecha entrega</th><th>Responsable</th><th>Acciones</th></tr></thead>
-                        <tbody id="entregablesBody"><tr><td colspan="6">Cargando entregables…</td></tr></tbody>
+                        <thead><tr><th>Código</th><th>Entregable</th><th>Hito</th><th>Sitio</th><th>Estado</th><th>Fecha entrega</th><th>Responsable</th><th>Acciones</th></tr></thead>
+                        <tbody id="entregablesBody"><tr><td colspan="8">Cargando entregables…</td></tr></tbody>
                     </table>
                 </div>
-                <p class="req-hint">Los entregables extraídos del contrato llegan con estado <strong>Pendiente</strong>; márcalos como entregados/aceptados cuando se verifiquen.</p>
+                <p class="req-hint">Estructura del contrato CONGO (GE1G5D592): 151 códigos · 18 sitios · 6 hitos (Anticipo, SDD, FAT, Embarque, Instalación, SAT). «Cargar entregables del contrato» añade los códigos que faltan sin duplicar los existentes; el estado se cambia por fila y se guarda en el proyecto.</p>
             </section>
 
 
@@ -2919,7 +2938,8 @@ function filtrarSidebar(q) {
     <script src="js/panels/stakeholders.js?v=20261121l"></script>
     <script src="js/panels/organigrama.js?v=20261121l"></script>
     <script src="js/panels/requisitos.js?v=20261121l"></script>
-    <script src="js/panels/entregables.js?v=20261121l"></script>
+    <script src="js/panels/entregables.js?v=20261219a"></script>
+    <script src="js/panels/entregables-contrato.js?v=20261219a"></script>
     <script src="js/panels/cierre.js?v=20261121l"></script>
     <script src="js/core/permisos.js?v=20261121l"></script>
     <script src="js/core/calidad.js?v=20261121l"></script>

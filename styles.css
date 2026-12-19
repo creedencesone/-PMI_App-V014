@@ -6562,3 +6562,20 @@ html:not([data-theme="light"]) .pm-col-green .pm-col-subtitle { color: #FFFFFF !
         transition: none !important;
     }
 }
+
+
+/* ============================================================
+   ENTREGABLES — KPIs y matriz por sitio y hito (estructura CONGO · GE1G5D592)
+   ============================================================ */
+.req-toolbar-acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+.ent-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin: 12px 0 16px; }
+.ent-kpi { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--bg-surface-raised, rgba(127, 127, 127, 0.08)); border: 1px solid var(--border-default, rgba(127, 127, 127, 0.22)); }
+.ent-kpi-valor { font-size: 1.3rem; font-weight: 700; color: var(--color-primary, #007AFF); }
+.ent-kpi-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted, rgba(127, 127, 127, 0.75)); }
+.ent-matriz-titulo { font-size: 0.95rem; font-weight: 600; margin: 16px 0 8px; }
+.ent-matriz td, .ent-matriz th { text-align: center; }
+.ent-matriz th[scope="row"] { text-align: left; white-space: nowrap; }
+.ent-matriz td.ent-celda { cursor: pointer; min-width: 64px; }
+.ent-matriz td.ent-celda:hover { background: var(--color-primary-subtle, rgba(0, 122, 255, 0.12)); }
+.ent-matriz td.ent-celda--cero { color: var(--text-muted, rgba(127, 127, 127, 0.55)); }
+.ent-est-sel { max-width: 230px; font-size: 0.8rem; padding: 4px 6px; border-radius: 8px; border: 1px solid var(--border-default, rgba(127, 127, 127, 0.3)); background: var(--bg-surface-raised, transparent); color: inherit; }
