@@ -1753,13 +1753,35 @@ QUnit.test('renderEntMatriz agrupa por EDT del cronograma y columnas por hito', 
         assert.true(tabla.innerHTML.includes('<span class="ent-matriz-hito-cod">H1</span>'), 'columna por hito con código');
         assert.true(tabla.innerHTML.includes('<th scope="row" class="ent-matriz-fila">Fase 1</th>'), 'la fila muestra el EDT');
         assert.true(tabla.innerHTML.includes('<th scope="row" class="ent-matriz-fila">Común (todos)</th>'), 'los entregables sin EDT van a «Común (todos)»');
-        assert.true(tabla.innerHTML.includes('data-hito="H1"'), 'celdas con data-hito');
+        assert.true(tabla.innerHTML.includes('data-hito="11"'), 'celdas con data-hito canónico (id del elemento)');
         assert.true(tabla.innerHTML.includes('onclick="entFiltrarMatrizCelda(this.dataset.hito)"'), 'onclick sin interpolar datos');
         assert.false(tabla.innerHTML.includes("entFiltrarMatriz('"), 'no rompe el JS inline');
-        assert.true(tabla.innerHTML.includes('class="ent-matriz-celda ent-matriz-celda--vacia" data-hito="H2"'), 'celdas vacías muestran ·');
+        assert.true(tabla.innerHTML.includes('class="ent-matriz-celda ent-matriz-celda--vacia" data-hito="12"'), 'celdas vacías muestran ·');
         assert.true(tabla.innerHTML.includes('<td class="ent-matriz-total">3</td>'), 'total de la fila Común (todos)');
     } finally {
         document.getElementById = anteriorGet;
+        if (anteriorProyecto === undefined) delete window.proyecto; else window.proyecto = anteriorProyecto;
+    }
+});
+
+QUnit.test('entClaveHito unifica id, código y nombre del hito del cronograma', assert => {
+    const anteriorProyecto = window.proyecto;
+    try {
+        window.proyecto = {
+            entregables: [],
+            elementosGantt: [
+                { id: 11, tipo: 'hito', codigo: 'H1', nombre: 'Anticipo', dependeDe: 10 },
+                { id: 12, tipo: 'hito', codigo: 'H2', nombre: 'SDD', dependeDe: 10 }
+            ]
+        };
+        assert.strictEqual(entClaveHito('11'), '11');
+        assert.strictEqual(entClaveHito(11), '11');
+        assert.strictEqual(entClaveHito('H1'), '11');
+        assert.strictEqual(entClaveHito('Anticipo'), '11');
+        assert.strictEqual(entClaveHito('H2'), '12');
+        assert.strictEqual(entClaveHito('hito ajeno'), 'hito ajeno');
+        assert.strictEqual(entClaveHito(''), '');
+    } finally {
         if (anteriorProyecto === undefined) delete window.proyecto; else window.proyecto = anteriorProyecto;
     }
 });
