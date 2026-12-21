@@ -34,7 +34,7 @@
         });
     </script>
 <link rel="stylesheet" href="design-system/tokens.css?v=20261121l">
-<link rel="stylesheet" href="styles.css?v=20261221d">
+<link rel="stylesheet" href="styles.css?v=20261222a">
 <style>
   .skip-link { position:fixed; top:-60px; left:12px; z-index:10000; padding:10px 16px; background:#1D4ED8; color:#fff; border-radius:8px; font-weight:700; box-shadow:0 4px 18px rgba(0,0,0,.3); transition:top .15s ease; }
   .skip-link:focus { top:12px; outline:3px solid #007AFF; }
@@ -1144,11 +1144,22 @@ function filtrarSidebar(q) {
                         <option value="">Todos los estados</option>
                     </select>
                 </div>
-                <h3 class="ent-matriz-titulo">Matriz de entregables por hito</h3>
-                <div class="req-tabla-wrap u-overflow-x-auto" tabindex="0" role="region" aria-label="Matriz de entregables por hito, desplazable horizontalmente">
-                    <table class="req-tabla ent-matriz" id="entMatrizTabla" aria-describedby="entTitulo">
-                        <tbody><tr><td class="u-text-center">Sin entregables que mostrar.</td></tr></tbody>
-                    </table>
+                <h3 class="ent-matriz-titulo">Matriz EDT × hito</h3>
+                <p class="u-text-muted ent-matriz-hint">Clic en una celda, fila o columna para filtrar · cifras según el resto de filtros</p>
+                <div class="ent-matriz-wrap">
+                    <div class="req-tabla-wrap u-overflow-x-auto" tabindex="0" role="region" aria-label="Matriz EDT por hito, desplazable horizontalmente">
+                        <table class="req-tabla ent-matriz" id="entMatrizTabla" aria-describedby="entTitulo">
+                            <tbody><tr><td class="u-text-center">Sin entregables que mostrar.</td></tr></tbody>
+                        </table>
+                    </div>
+                    <div class="ent-avance" id="entAvance" aria-label="Avance por hito">
+                        <div class="ent-avance-titulo">Avance por hito</div>
+                        <div class="ent-avance-nota">Cerrados = Aprobado + Entregado a INDRA</div>
+                        <div class="ent-avance-resumen"><span class="ent-avance-pct">0%</span><span class="ent-avance-resumen-text"></span></div>
+                        <div class="ent-avance-total"></div>
+                        <ul class="ent-avance-list"></ul>
+                        <div class="ent-avance-leyenda"></div>
+                    </div>
                 </div>
                 <div class="req-tabla-wrap">
                     <table class="req-tabla" aria-describedby="entTitulo">
@@ -2940,7 +2951,7 @@ function filtrarSidebar(q) {
     <script src="js/panels/stakeholders.js?v=20261121l"></script>
     <script src="js/panels/organigrama.js?v=20261121l"></script>
     <script src="js/panels/requisitos.js?v=20261221b"></script>
-    <script src="js/panels/entregables.js?v=20261221d"></script>
+    <script src="js/panels/entregables.js?v=20261222a"></script>
     <script src="js/panels/cierre.js?v=20261221a"></script>
     <script src="js/core/permisos.js?v=20261121l"></script>
     <script src="js/core/calidad.js?v=20261121l"></script>
