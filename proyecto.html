@@ -34,7 +34,7 @@
         });
     </script>
 <link rel="stylesheet" href="design-system/tokens.css?v=20261121l">
-<link rel="stylesheet" href="styles.css?v=20261222b">
+<link rel="stylesheet" href="styles.css?v=20261222c">
 <style>
   .skip-link { position:fixed; top:-60px; left:12px; z-index:10000; padding:10px 16px; background:#1D4ED8; color:#fff; border-radius:8px; font-weight:700; box-shadow:0 4px 18px rgba(0,0,0,.3); transition:top .15s ease; }
   .skip-link:focus { top:12px; outline:3px solid #007AFF; }
@@ -1132,20 +1132,7 @@ function filtrarSidebar(q) {
                     <div class="ent-kpi"><span class="ent-kpi-valor" id="entKpiCerrados">0</span><span class="ent-kpi-label">Cerrados</span></div>
                     <div class="ent-kpi"><span class="ent-kpi-valor" id="entKpiAvance">0%</span><span class="ent-kpi-label">Avance</span></div>
                 </div>
-                <div class="req-filtros">
-                    <input type="text" id="entFiltroTexto" aria-label="Buscar por código, nombre, responsable o sitio" placeholder="Buscar por código, nombre, responsable o sitio" oninput="renderizarEntregables()">
-                    <select id="entFiltroHito" aria-label="Filtrar por hito" onchange="renderizarEntregables()">
-                        <option value="">Todos los hitos</option>
-                    </select>
-                    <select id="entFiltroSitio" aria-label="Filtrar por sitio" onchange="renderizarEntregables()">
-                        <option value="">Todos los sitios</option>
-                    </select>
-                    <select id="entFiltroEstado" aria-label="Filtrar por estado" onchange="renderizarEntregables()">
-                        <option value="">Todos los estados</option>
-                    </select>
-                </div>
                 <h3 class="ent-matriz-titulo">Matriz EDT × hito</h3>
-                <p class="u-text-muted ent-matriz-hint">Clic en una celda, fila o columna para filtrar · cifras según el resto de filtros</p>
                 <div class="ent-matriz-wrap">
                     <div class="req-tabla-wrap u-overflow-x-auto" tabindex="0" role="region" aria-label="Matriz EDT por hito, desplazable horizontalmente">
                         <table class="req-tabla ent-matriz" id="entMatrizTabla" aria-describedby="entTitulo">
@@ -2951,7 +2938,7 @@ function filtrarSidebar(q) {
     <script src="js/panels/stakeholders.js?v=20261121l"></script>
     <script src="js/panels/organigrama.js?v=20261121l"></script>
     <script src="js/panels/requisitos.js?v=20261221b"></script>
-    <script src="js/panels/entregables.js?v=20261222b"></script>
+    <script src="js/panels/entregables.js?v=20261222c"></script>
     <script src="js/panels/cierre.js?v=20261221a"></script>
     <script src="js/core/permisos.js?v=20261121l"></script>
     <script src="js/core/calidad.js?v=20261121l"></script>

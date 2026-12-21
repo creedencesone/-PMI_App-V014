@@ -1714,21 +1714,6 @@ QUnit.test('siguienteCodigoEntregable ignora códigos ajenos y calcula el siguie
     assert.strictEqual(siguienteCodigoEntregable([{ codigo: 'MAN-009' }, { codigo: 'ent-007' }, { codigo: '' }]), 'ENT-008');
 });
 
-QUnit.test('entFiltrar combina texto, estado, hito, sitio y celdas "sin"', assert => {
-    const lista = [
-        { codigo: 'ENT-001', nombre: 'Equipo', responsable: 'Luis', sitio: 'Madrid', hito: 'H1', estado: 'pendiente' },
-        { codigo: 'ENT-002', nombre: 'Pruebas FAT', responsable: 'Ana', sitio: "O'Higgins", hito: 'H1', estado: 'en_curso' },
-        { codigo: 'ENT-003', nombre: 'Formación', responsable: 'Eva', sitio: '', hito: '', estado: 'aceptado' }
-    ];
-    assert.strictEqual(entFiltrar(lista, {}).length, 3);
-    assert.deepEqual(entFiltrar(lista, { texto: 'ana' }).map(e => e.codigo), ['ENT-002']);
-    assert.deepEqual(entFiltrar(lista, { sitio: "O'Higgins" }).map(e => e.codigo), ['ENT-002']);
-    assert.deepEqual(entFiltrar(lista, { sitio: window.ENT_SIN_VALOR }).map(e => e.codigo), ['ENT-003']);
-    assert.deepEqual(entFiltrar(lista, { hito: window.ENT_SIN_VALOR }).map(e => e.codigo), ['ENT-003']);
-    assert.deepEqual(entFiltrar(lista, { sitio: window.ENT_SIN_VALOR, hito: window.ENT_SIN_VALOR }).map(e => e.codigo), ['ENT-003']);
-    assert.deepEqual(entFiltrar(lista, { estado: 'en_curso' }).map(e => e.codigo), ['ENT-002']);
-});
-
 QUnit.test('renderEntMatriz agrupa por EDT del cronograma y columnas por hito', assert => {
     const anteriorGet = document.getElementById;
     const anteriorProyecto = window.proyecto;
@@ -1753,10 +1738,8 @@ QUnit.test('renderEntMatriz agrupa por EDT del cronograma y columnas por hito', 
         assert.true(tabla.innerHTML.includes('<span class="ent-matriz-hito-cod">H1</span>'), 'columna por hito con código');
         assert.true(tabla.innerHTML.includes('<th scope="row" class="ent-matriz-fila">Fase 1</th>'), 'la fila muestra el EDT');
         assert.true(tabla.innerHTML.includes('<th scope="row" class="ent-matriz-fila">Común (todos)</th>'), 'los entregables sin EDT van a «Común (todos)»');
-        assert.true(tabla.innerHTML.includes('data-hito="11"'), 'celdas con data-hito canónico (id del elemento)');
-        assert.true(tabla.innerHTML.includes('onclick="entFiltrarMatrizCelda(this.dataset.hito)"'), 'onclick sin interpolar datos');
-        assert.false(tabla.innerHTML.includes("entFiltrarMatriz('"), 'no rompe el JS inline');
-        assert.true(tabla.innerHTML.includes('class="ent-matriz-celda ent-matriz-celda--vacia" data-hito="12"'), 'celdas vacías muestran ·');
+        assert.false(tabla.innerHTML.includes('onclick='), 'sin filtros: la matriz no tiene clic');
+        assert.true(tabla.innerHTML.includes('class="ent-matriz-celda ent-matriz-celda--vacia"'), 'celdas vacías muestran ·');
         assert.true(tabla.innerHTML.includes('<td class="ent-matriz-total">3</td>'), 'total de la fila Común (todos)');
     } finally {
         document.getElementById = anteriorGet;
@@ -1835,29 +1818,6 @@ QUnit.test('renderEntAvance muestra el porcentaje global y el detalle por hito',
     } finally {
         document.getElementById = anteriorGet;
         if (anteriorProyecto === undefined) delete window.proyecto; else window.proyecto = anteriorProyecto;
-    }
-});
-
-QUnit.test('entFiltrarMatriz traduce celdas vacías a "sin valor" y permite alternar', assert => {
-    const anteriorGet = document.getElementById;
-    const anteriorRender = window.renderizarEntregables;
-    const selSitio = { value: '' };
-    const selHito = { value: '' };
-    document.getElementById = id => (id === 'entFiltroSitio' ? selSitio : (id === 'entFiltroHito' ? selHito : null));
-    window.renderizarEntregables = () => {};
-    try {
-        entFiltrarMatriz('', '');
-        assert.strictEqual(selSitio.value, window.ENT_SIN_VALOR);
-        assert.strictEqual(selHito.value, window.ENT_SIN_VALOR);
-        entFiltrarMatriz('', '');
-        assert.strictEqual(selSitio.value, '', 'segundo clic limpia el filtro');
-        assert.strictEqual(selHito.value, '');
-        entFiltrarMatriz("O'Higgins", 'H1');
-        assert.strictEqual(selSitio.value, "O'Higgins");
-        assert.strictEqual(selHito.value, 'H1');
-    } finally {
-        document.getElementById = anteriorGet;
-        window.renderizarEntregables = anteriorRender;
     }
 });
 

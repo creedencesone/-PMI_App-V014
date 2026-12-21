@@ -64,9 +64,6 @@ function entEsc(valor) {
     return typeof escapeHtml === 'function' ? escapeHtml(valor == null ? '' : String(valor)) : String(valor ?? '');
 }
 
-// Centinela de filtro: distingue "sin sitio/hito" del valor vacío que significa "todos".
-const ENT_SIN_VALOR = '__sin__';
-
 function entTexto(valor) {
     return String(valor == null ? '' : valor).trim();
 }
@@ -266,41 +263,6 @@ function entOpcionesEstadoHtml(seleccionado) {
     return html;
 }
 
-function entFiltroValor(id) {
-    const el = document.getElementById(id);
-    return el && el.value ? el.value : '';
-}
-
-function entFiltrar(lista, f) {
-    const filtro = f || {};
-    const estado = filtro.estado || '';
-    const hito = filtro.hito || '';
-    const sitio = filtro.sitio || '';
-    const texto = entTexto(filtro.texto).toLowerCase();
-    return lista.filter(e => {
-        const sinSitio = !entTexto(e.sitio);
-        const sinHito = !entTexto(e.hito);
-        const coincideSitio = !sitio || (sitio === ENT_SIN_VALOR ? sinSitio : entTexto(e.sitio) === sitio);
-        const coincideHito = !hito || (hito === ENT_SIN_VALOR ? sinHito : entClaveHito(e.hito) === hito);
-        const coincideEstado = !estado || (e.estado || 'pendiente') === estado;
-        const coincideTexto = !texto || `${e.codigo || ''} ${e.nombre || ''} ${e.responsable || ''} ${e.sitio || ''} ${entActividadEjecucionLabel(e.actividadEjecucionId)}`.toLowerCase().indexOf(texto) >= 0;
-        return coincideSitio && coincideHito && coincideEstado && coincideTexto;
-    });
-}
-
-/** Clic en una celda de la matriz: filtra por sitio+hito (o limpia si ya estaba activo). */
-function entFiltrarMatriz(sitio, hito) {
-    const selSitio = document.getElementById('entFiltroSitio');
-    const selHito = document.getElementById('entFiltroHito');
-    // Una celda "Sin sitio"/"Sin hito" usa el centinela para no confundirse con "Todos".
-    const valorSitio = entTexto(sitio) || ENT_SIN_VALOR;
-    const valorHito = entTexto(hito) || ENT_SIN_VALOR;
-    const activo = selSitio && selHito && selSitio.value === valorSitio && selHito.value === valorHito;
-    if (selSitio) selSitio.value = activo ? '' : valorSitio;
-    if (selHito) selHito.value = activo ? '' : valorHito;
-    renderizarEntregables();
-}
-
 // ============================================================
 // Matriz EDT × hito (filas = EDT del cronograma, columnas = hitos)
 // Las filas son los EDT del cronograma (en su orden); los entregables
@@ -410,16 +372,6 @@ function entSombraMatriz(n, maximo) {
     return { fondo: ENT_MATIZRA_PALETA[idx], texto: idx >= ENT_MATIZRA_PALETA.length - 2 ? '#FFFFFF' : '#1E293B' };
 }
 
-/** Filtra el resto de filtros al hacer clic en una celda/columna de la matriz. */
-function entFiltrarMatrizCelda(hito) {
-    const selHito = document.getElementById('entFiltroHito');
-    if (selHito) {
-        const valor = (hito === 'Sin hito') ? ENT_SIN_VALOR : hito;
-        selHito.value = (selHito.value === valor) ? '' : valor;
-    }
-    renderizarEntregables();
-}
-
 // ---------- Render ----------
 
 function renderEntKpis(lista) {
@@ -464,7 +416,7 @@ function renderEntMatriz(lista) {
 
     let html = '<thead><tr><th scope="col" class="ent-matriz-col-fila">EDT</th>';
     columnas.forEach(c => {
-        html += `<th scope="col" class="ent-matriz-col-hito" data-hito="${entEsc(c.id)}" onclick="entFiltrarMatrizCelda(this.dataset.hito)" title="${entEsc(c.codigo || c.id)} · ${entEsc(c.nombre)}"><span class="ent-matriz-hito-cod">${entEsc(c.codigo || c.id)}</span><span class="ent-matriz-hito-nom">${entEsc(c.nombre)}</span></th>`;
+        html += `<th scope="col" class="ent-matriz-col-hito" data-hito="${entEsc(c.id)}" title="${entEsc(c.codigo || c.id)} · ${entEsc(c.nombre)}"><span class="ent-matriz-hito-cod">${entEsc(c.codigo || c.id)}</span><span class="ent-matriz-hito-nom">${entEsc(c.nombre)}</span></th>`;
     });
     html += '<th scope="col" class="ent-matriz-col-total">Total</th></tr></thead><tbody>';
     filas.forEach((f, fi) => {
@@ -472,10 +424,10 @@ function renderEntMatriz(lista) {
         celdas[fi].forEach((n, ci) => {
             const c = columnas[ci];
             if (!n) {
-                html += `<td class="ent-matriz-celda ent-matriz-celda--vacia" data-hito="${entEsc(c.id)}" onclick="entFiltrarMatrizCelda(this.dataset.hito)" title="${entEsc(f.etiqueta)} · ${entEsc(c.id)}: 0">·</td>`;
+                html += `<td class="ent-matriz-celda ent-matriz-celda--vacia" data-hito="${entEsc(c.id)}" title="${entEsc(f.etiqueta)} · ${entEsc(c.id)}: 0">·</td>`;
             } else {
                 const s = entSombraMatriz(n, maximo);
-                html += `<td class="ent-matriz-celda" style="background:${s.fondo};color:${s.texto}" data-hito="${entEsc(c.id)}" onclick="entFiltrarMatrizCelda(this.dataset.hito)" title="${entEsc(f.etiqueta)} · ${entEsc(c.id)}: ${n}">${n}</td>`;
+                html += `<td class="ent-matriz-celda" style="background:${s.fondo};color:${s.texto}" data-hito="${entEsc(c.id)}" title="${entEsc(f.etiqueta)} · ${entEsc(c.id)}: ${n}">${n}</td>`;
             }
         });
         html += `<td class="ent-matriz-total">${totalFila[fi]}</td></tr>`;
@@ -536,47 +488,15 @@ function renderEntAvance(lista) {
 
 function renderizarEntregables() {
     const lista = entLista();
-    const f = {
-        texto: entFiltroValor('entFiltroTexto').trim().toLowerCase(),
-        estado: entFiltroValor('entFiltroEstado'),
-        hito: entFiltroValor('entFiltroHito'),
-        sitio: entFiltroValor('entFiltroSitio')
-    };
     const editable = puedeEditarEntregables();
 
-    // Poblar filtros (hito, sitio) conservando la selección actual
-    const poblar = (id, opciones) => {
-        const sel = document.getElementById(id);
-        if (!sel) return;
-        const valor = sel.value;
-        let html = `<option value="">${id === 'entFiltroHito' ? 'Todos los hitos' : 'Todos los sitios'}</option>`;
-        opciones.forEach(op => {
-            const v = typeof op === 'object' ? op.value : op;
-            const label = typeof op === 'object' ? op.label : op;
-            html += `<option value="${entEsc(v)}" ${valor === v ? 'selected' : ''}>${entEsc(label)}</option>`;
-        });
-        sel.innerHTML = html;
-        sel.value = valor;
-    };
-    poblar('entFiltroHito', entOpcionesHito().map(h => ({ value: h, label: entHitoLabel(h) })).concat([{ value: ENT_SIN_VALOR, label: 'Sin hito' }]));
-    poblar('entFiltroSitio', entOpcionesSitio().concat([{ value: ENT_SIN_VALOR, label: 'Sin sitio' }]));
-    // Estado: opciones agrupadas por grupo funcional
-    const selEstado = document.getElementById('entFiltroEstado');
-    if (selEstado) {
-        const valor = selEstado.value;
-        selEstado.innerHTML = '<option value="">Todos los estados</option>' + entOpcionesEstadoHtml(valor);
-        selEstado.value = valor;
-    }
-
-    const filtrados = entFiltrar(lista, f);
-
     renderEntKpis(lista);
-    renderEntMatriz(filtrados);
-    renderEntAvance(filtrados);
+    renderEntMatriz(lista);
+    renderEntAvance(lista);
 
     const tbody = document.getElementById('entregablesBody');
     if (tbody) {
-        tbody.innerHTML = filtrados.map(e => {
+        tbody.innerHTML = lista.map(e => {
             const estado = e.estado || 'pendiente';
             const idSeguro = entEsc(String(e.id));
             const sitio = entEsc(e.sitio || '—');
@@ -602,13 +522,13 @@ function renderizarEntregables() {
                 <td>${fecha}</td>
                 <td>${observaciones}</td>
             </tr>`;
-        }).join('') || '<tr><td colspan="10" class="u-text-center">No hay entregables que coincidan con los filtros.</td></tr>';
+        }).join('') || '<tr><td colspan="10" class="u-text-center">No hay entregables.</td></tr>';
     }
 
     const resumen = resumenEntregables(lista);
     const resumenEl = document.getElementById('entResumen');
     if (resumenEl) {
-        resumenEl.textContent = `${filtrados.length} de ${resumen.total} entregable(s) · ${resumen.pendientes} pendiente(s) · ${resumen.enCurso} en curso · ${resumen.entregados} entregado(s) · ${resumen.aceptados} aceptado(s)`;
+        resumenEl.textContent = `${resumen.total} entregable(s) · ${resumen.pendientes} pendiente(s) · ${resumen.enCurso} en curso · ${resumen.entregados} entregado(s) · ${resumen.aceptados} aceptado(s)`;
     }
 
     if (typeof feather !== 'undefined' && typeof feather.replace === 'function') feather.replace();
@@ -777,19 +697,15 @@ function eliminarEntregable(id) {
 
 window.ENT_ESTADOS = ENT_ESTADOS;
 window.ENT_GRUPOS = ENT_GRUPOS;
-window.ENT_SIN_VALOR = ENT_SIN_VALOR;
 window.siguienteCodigoEntregable = siguienteCodigoEntregable;
 window.esEntregableEntregado = esEntregableEntregado;
 window.resumenEntregables = resumenEntregables;
-window.entFiltrar = entFiltrar;
 window.entHitosCronograma = entHitosCronograma;
 window.entActividadesEjecucion = entActividadesEjecucion;
 window.entActividadEjecucionLabel = entActividadEjecucionLabel;
 window.renderEntMatriz = renderEntMatriz;
 window.renderEntAvance = renderEntAvance;
-window.entFiltrarMatrizCelda = entFiltrarMatrizCelda;
 window.renderizarEntregables = renderizarEntregables;
-window.entFiltrarMatriz = entFiltrarMatriz;
 window.abrirModalEntregable = abrirModalEntregable;
 window.guardarEntregable = guardarEntregable;
 window.cambiarEstadoEntregable = cambiarEstadoEntregable;

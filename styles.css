@@ -6874,7 +6874,6 @@ html:not([data-theme="light"]) .pm-col-green .pm-col-subtitle { color: #FFFFFF !
     text-align: center;
     font-size: 12px;
     font-weight: 600;
-    cursor: pointer;
 }
 .ent-matriz-celda--vacia { color: var(--text-muted, rgba(127, 127, 127, 0.6)); background: transparent; }
 .ent-matriz-celda--total { font-weight: 700; }
