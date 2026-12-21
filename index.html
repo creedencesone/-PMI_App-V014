@@ -15,7 +15,7 @@
     <script>(function(){try{var t=localStorage.getItem('pmi_theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
     <title>PMI Mind - Iniciar Sesión</title>
     <script src="js/vendor/pbkdf2.js?v=20261121l"></script>
-    <script src="auth.js?v=20261121l"></script>
+    <script src="auth.js?v=20261222d"></script>
     <script src="js/services/DataService.js?v=20261121l"></script>
     <script defer src="js/core/keyboard-a11y.js?v=20261121l"></script>
     <script defer src="js/core/modal-a11y.js?v=20261121l"></script>
@@ -629,8 +629,10 @@
                         if (data.user) {
                             const email = data.user.email;
                             let localUser = AuthSystem.findUser(email);
-                            // Un token en localStorage no basta: exige sesión local válida.
-                            if (localUser && AuthSystem.isAuthenticated()) {
+                            // La identidad la valida Supabase (getMe): si responde,
+                            // se reconstruye la sesión local aunque haya caducado
+                            // la de la UI (p. ej. tras 8 h sin actividad).
+                            if (localUser) {
                                 AuthSystem._currentUser = localUser;
                                 localStorage.setItem('pmi_sesion_v3', JSON.stringify({
                                     userId: localUser.id,

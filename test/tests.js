@@ -1957,3 +1957,30 @@ QUnit.test('las métricas unificadas usan el panel y caen al Gantt solo si está
     }).find(x => x.clave === 'entregables');
     assert.true(cierre.ok, 'el cierre reconoce entregables aceptados del panel');
 });
+
+// ============================================================
+// Autenticación
+// ============================================================
+
+QUnit.test('una sesión de UI caducada conserva el token para restaurarla desde Supabase', assert => {
+    // auth.js se inicializa al cargarse, así que se aísla en su propio contexto.
+    const fs = process.getBuiltinModule('fs');
+    const path = process.getBuiltinModule('path');
+    const vm = process.getBuiltinModule('vm');
+    const almacen = new Map([
+        ['pmi_api_token', 'token-supabase-vivo'],
+        ['pmi_sesion_v3', JSON.stringify({ userId: 'demo_admin_pmi_app', timestamp: Date.now() - 9 * 60 * 60 * 1000 })]
+    ]);
+    const contexto = {
+        console: { log() {}, warn() {} },
+        localStorage: {
+            getItem: k => almacen.has(k) ? almacen.get(k) : null,
+            setItem: (k, v) => almacen.set(k, String(v)),
+            removeItem: k => almacen.delete(k)
+        }
+    };
+    contexto.window = contexto;
+    vm.runInNewContext(fs.readFileSync(path.join(process.cwd(), 'auth.js'), 'utf8'), contexto, { filename: 'auth.js' });
+    assert.false(almacen.has('pmi_sesion_v3'), 'la sesión de la UI caduca a las 8 h');
+    assert.strictEqual(almacen.get('pmi_api_token'), 'token-supabase-vivo', 'el token se conserva para que el login restaure la sesión');
+});

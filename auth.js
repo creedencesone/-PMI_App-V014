@@ -230,7 +230,11 @@ class AuthSystem {
         if (sesion) {
             const tiempoTranscurrido = Date.now() - sesion.timestamp;
             if (tiempoTranscurrido > this.SESSION_TIMEOUT) {
-                this.logout();
+                // Caduca solo la sesión local de la UI: se conserva el token
+                // de API para que, si la sesión de Supabase sigue viva, el
+                // login la restaure sin volver a pedir credenciales.
+                this._currentUser = null;
+                localStorage.removeItem(this.SESSION_KEY);
                 return null;
             }
 
