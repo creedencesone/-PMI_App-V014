@@ -1,4 +1,4 @@
-const CACHE = 'pmi-mind-v53';
+const CACHE = 'pmi-mind-v58';
 const PRECACHE_URLS = [
     // BEGIN GENERATED PRECACHE
     '/',
@@ -17,7 +17,7 @@ const PRECACHE_URLS = [
     '/index.html',
     '/js/config-global.js?v=20261121l',
     '/js/config.js?v=20261121l',
-    '/js/core/agentes.js?v=20261121l',
+    '/js/core/agentes.js?v=20261221a',
     '/js/core/alertas.js?v=20261121l',
     '/js/core/audit.js?v=20261121l',
     '/js/core/calidad.js?v=20261121l',
@@ -32,7 +32,7 @@ const PRECACHE_URLS = [
     '/js/core/modal-a11y.js?v=20261121l',
     '/js/core/nivelacion.js?v=20261121l',
     '/js/core/permisos.js?v=20261121l',
-    '/js/core/portafolio.js?v=20261121l',
+    '/js/core/portafolio.js?v=20261221a',
     '/js/core/raci.js?v=20261121l',
     '/js/core/ui.js?v=20261121l',
     '/js/core/wbs.js?v=20261121l',
@@ -43,11 +43,11 @@ const PRECACHE_URLS = [
     '/js/panels/agenda.js?v=20261121l',
     '/js/panels/beneficios-cambios-lecciones.js?v=20261121l',
     '/js/panels/carga-trabajo.js?v=20261121l',
-    '/js/panels/cierre.js?v=20261121l',
+    '/js/panels/cierre.js?v=20261221a',
     '/js/panels/compartir.js?v=20261121l',
     '/js/panels/comunicaciones.js?v=20261121l',
     '/js/panels/edt-panel.js?v=20261121l',
-    '/js/panels/entregables.js?v=20261219d',
+    '/js/panels/entregables.js?v=20261221d',
     '/js/panels/equipo-servicios.js?v=20261121l',
     '/js/panels/financiero-monedas.js?v=20261121l',
     '/js/panels/gantt.js?v=20261121l',
@@ -64,9 +64,9 @@ const PRECACHE_URLS = [
     '/js/panels/organigrama.js?v=20261121l',
     '/js/panels/panel-agentes.js?v=20261121l',
     '/js/panels/panel-calidad.js?v=20261121l',
-    '/js/panels/panel-informe.js?v=20261121l',
-    '/js/panels/panel-salud.js?v=20261121l',
-    '/js/panels/requisitos.js?v=20261121l',
+    '/js/panels/panel-informe.js?v=20261221a',
+    '/js/panels/panel-salud.js?v=20261221a',
+    '/js/panels/requisitos.js?v=20261221b',
     '/js/panels/resumen-procesos.js?v=20261121l',
     '/js/panels/riesgos.js?v=20261121l',
     '/js/panels/scrum.js?v=20261121l',
@@ -88,7 +88,7 @@ const PRECACHE_URLS = [
     '/js/vendor/three/three.min.js?v=20261121l',
     '/manifest.json',
     '/proyecto.html',
-    '/styles.css?v=20261121l',
+    '/styles.css?v=20261221d',
     // END GENERATED PRECACHE
 ];
 

@@ -20,9 +20,9 @@
     <script src="js/config.js?v=20261121l"></script>
     <script src="js/services/DataService.js?v=20261121l"></script>
     <script src="js/core/audit.js?v=20261121l"></script>
-    <script src="js/panels/cierre.js?v=20261121l"></script>
+    <script src="js/panels/cierre.js?v=20261221a"></script>
     <script src="js/core/permisos.js?v=20261121l"></script>
-    <script src="js/core/portafolio.js?v=20261121l"></script>
+    <script src="js/core/portafolio.js?v=20261221a"></script>
     <script src="js/core/calidad.js?v=20261121l"></script>
     <script src="js/core/alertas.js?v=20261121l"></script>
     <script src="js/vendor/feather.min.js?v=20261121l"></script>
@@ -2779,12 +2779,18 @@
             return ingresos - costes;
         }
 
+        function resumenEntregablesTarjeta(p) {
+            if (typeof resumenEntregablesProyecto === 'function') return resumenEntregablesProyecto(p);
+            const entregables = (p && p.elementosGantt || []).filter(e => e && e.tipo === 'entregable');
+            const total = entregables.length;
+            const progreso = total
+                ? Math.round(entregables.reduce((s, e) => s + (Number(e.progreso) || 0), 0) / total)
+                : 0;
+            return { total, progreso, completados: entregables.filter(e => (Number(e.progreso) || 0) >= 100).length };
+        }
+
         function calcularValorEntregado(p) {
-            let entregables = (p.elementosGantt || []).filter(e => e.tipo === 'entregable');
-            if (entregables.length === 0) return 0;
-            let sumaProgreso = 0;
-            entregables.forEach(e => { sumaProgreso += (e.progreso || 0); });
-            return Math.round(sumaProgreso / entregables.length);
+            return resumenEntregablesTarjeta(p).progreso;
         }
 
         function calcularProgresoAvanzado(p) {
@@ -2794,13 +2800,8 @@
             let procesosCompletados = (p.procesos || []).filter(item => item.completado).length;
             let progresoProcesos = procesosCompletados / totalProcesos;
 
-            let entregables = (p.elementosGantt || []).filter(e => e.tipo === 'entregable');
-            let totalEntregables = entregables.length || 1;
-            let progresoEntregables = 0;
-            if (entregables.length > 0) {
-                let sumaProgreso = entregables.reduce((sum, e) => sum + (e.progreso || 0), 0);
-                progresoEntregables = sumaProgreso / (totalEntregables * 100);
-            }
+            let resumenEntregables = resumenEntregablesTarjeta(p);
+            let progresoEntregables = resumenEntregables.total > 0 ? resumenEntregables.progreso / 100 : 0;
 
             let actividades = (p.elementosGantt || []).filter(e => e.tipo === 'actividad');
             let totalActividades = actividades.length || 1;
@@ -2835,13 +2836,8 @@
             let procesosCompletados = (p.procesos || []).filter(item => item.completado).length;
             let progresoProcesos = procesosCompletados / totalProcesos;
 
-            let entregablesGantt = (p.elementosGantt || []).filter(e => e.tipo === 'entregable');
-            let totalEntregables = entregablesGantt.length || 1;
-            let progresoEntregables = 0;
-            if (entregablesGantt.length > 0) {
-                let sumaProgreso = entregablesGantt.reduce((sum, e) => sum + (e.progreso || 0), 0);
-                progresoEntregables = sumaProgreso / (totalEntregables * 100);
-            }
+            let resumenEntregables = resumenEntregablesTarjeta(p);
+            let progresoEntregables = resumenEntregables.total > 0 ? resumenEntregables.progreso / 100 : 0;
 
             let actividadesGantt = (p.elementosGantt || []).filter(e => e.tipo === 'actividad' || e.tipo === 'tarea');
             let totalActividades = actividadesGantt.length || 1;
@@ -3080,9 +3076,9 @@
             container.innerHTML = proyectos.map(p => {
                 let valor = calcularValorEntregado(p);
                 let riesgos = p.riesgos ? p.riesgos.length : 0;
-                let entregables = (p.elementosGantt || []).filter(e => e.tipo === 'entregable');
-                let entregablesComp = entregables.filter(e => (e.progreso || 0) === 100).length;
-                let entregablesTot = entregables.length;
+                let resumenEnt = resumenEntregablesTarjeta(p);
+                let entregablesComp = resumenEnt.completados;
+                let entregablesTot = resumenEnt.total;
                 let estado = getEstadoProyecto(p);
                 let beneficio = calcularBeneficioProyecto(p);
                 let pais = p.pais || 'España';

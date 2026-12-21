@@ -28,6 +28,21 @@ const REQ_ESTADOS = Object.freeze({
     validado: 'Validado'
 });
 
+const REQ_ESTADO_CLASES = Object.freeze({
+    propuesto: 'req-estado--propuesto',
+    aprobado: 'req-estado--aprobado',
+    rechazado: 'req-estado--rechazado',
+    implementado: 'req-estado--implementado',
+    validado: 'req-estado--validado'
+});
+
+const REQ_PRIORIDAD_CLASES = Object.freeze({
+    must: 'req-prio--must',
+    should: 'req-prio--should',
+    could: 'req-prio--could',
+    wont: 'req-prio--wont'
+});
+
 function reqEsc(valor) {
     return typeof escapeHtml === 'function' ? escapeHtml(valor == null ? '' : String(valor)) : String(valor ?? '');
 }
@@ -114,30 +129,46 @@ function renderizarRequisitos() {
             const metas = cubiertos.map(e => e.codigo || e.nombre || '').filter(Boolean).join(', ');
             const estado = r.estado || 'propuesto';
             const puedeAprobar = !esRequisitoAprobado(r) && (estado === 'propuesto' || estado === 'rechazado');
+            const claseEstado = REQ_ESTADO_CLASES[estado] || 'req-estado--propuesto';
+            const clasePrioridad = REQ_PRIORIDAD_CLASES[r.prioridad] || '';
+            const idSeguro = reqEsc(String(r.id));
+            const etiqueta = reqEsc(r.codigo || 'requisito');
+            const meta = [
+                `<span>${reqEsc(r.origen || 'Origen no indicado')}</span>`,
+                `<span>${reqEsc(REQ_TIPOS[r.tipo] || r.tipo || 'Sin tipo')}</span>`,
+                `<span class="req-prio ${clasePrioridad}">${r.prioridad ? '<i class="req-dot" aria-hidden="true"></i>' : ''}${reqEsc(REQ_PRIORIDADES[r.prioridad] || r.prioridad || 'Sin prioridad')}</span>`
+            ].join('<span class="req-sep" aria-hidden="true">·</span>');
             return `<tr>
-                <th scope="row">${reqEsc(r.codigo || String(r.id))}</th>
+                <th scope="row"><span class="req-codigo">${reqEsc(r.codigo || String(r.id))}</span></th>
                 <td>
-                    <strong>${reqEsc(r.necesidad || 'Sin descripción')}</strong>
-                    <div class="u-fs-11 u-text-muted">${reqEsc(r.origen || 'Origen no indicado')}</div>
+                    <strong class="req-necesidad">${reqEsc(r.necesidad || 'Sin descripción')}</strong>
+                    <div class="req-meta">${meta}</div>
                 </td>
-                <td><span class="req-badge req-badge--tipo">${reqEsc(REQ_TIPOS[r.tipo] || r.tipo || '—')}</span></td>
-                <td><span class="req-badge req-badge--estado">${reqEsc(REQ_ESTADOS[estado] || estado)}</span></td>
-                <td><span class="req-badge req-badge--prioridad">${reqEsc(REQ_PRIORIDADES[r.prioridad] || r.prioridad || '—')}</span></td>
+                <td><span class="req-estado ${claseEstado}"><i class="req-dot" aria-hidden="true"></i>${reqEsc(REQ_ESTADOS[estado] || estado)}</span></td>
                 <td>${cubiertos.length
-                    ? `<span class="req-badge req-badge--cubierto" title="${reqEsc(metas)}">Cubierto</span>`
-                    : '<span class="req-badge req-badge--sin-cobertura">Sin cubrir</span>'}</td>
+                    ? `<span class="req-cob req-cob--ok" title="${reqEsc(metas)}"><i class="req-dot" aria-hidden="true"></i>${reqEsc(metas || 'Cubierto')}</span>`
+                    : '<span class="req-cob req-cob--none"><i class="req-dot" aria-hidden="true"></i>Sin cubrir</span>'}</td>
                 <td class="req-acciones">${editable ? `
-                    <button type="button" class="edit-btn" onclick="abrirModalRequisito('${reqEsc(r.id)}')" aria-label="Editar ${reqEsc(r.codigo || 'requisito')}">Editar</button>
-                    ${puedeAprobar ? `<button type="button" class="btn btn-secondary btn-small" onclick="cambiarEstadoRequisito('${reqEsc(r.id)}', 'aprobado')" aria-label="Aprobar ${reqEsc(r.codigo || 'requisito')}">Aprobar</button>` : ''}
-                    <button type="button" class="delete-btn" onclick="eliminarRequisito('${reqEsc(r.id)}')" aria-label="Eliminar ${reqEsc(r.codigo || 'requisito')}">Eliminar</button>` : '<span class="u-text-muted">Solo lectura</span>'}</td>
+                    <button type="button" class="req-accion" data-id="${idSeguro}" onclick="abrirModalRequisito(this.dataset.id)" aria-label="Editar ${etiqueta}">Editar</button>
+                    ${puedeAprobar ? `<button type="button" class="req-accion req-accion--primary" data-id="${idSeguro}" onclick="cambiarEstadoRequisito(this.dataset.id, 'aprobado')" aria-label="Aprobar ${etiqueta}">Aprobar</button>` : ''}
+                    <button type="button" class="req-accion req-accion--danger" data-id="${idSeguro}" onclick="eliminarRequisito(this.dataset.id)" aria-label="Eliminar ${etiqueta}">Eliminar</button>` : '<span class="u-text-muted">Solo lectura</span>'}</td>
             </tr>`;
-        }).join('') || '<tr><td colspan="7" class="u-text-center">No hay requisitos que coincidan con los filtros.</td></tr>';
+        }).join('') || `<tr><td colspan="5" class="req-vacio">${lista.length ? 'No hay requisitos que coincidan con los filtros.' : 'Aún no hay requisitos. Crea el primero para empezar.'}</td></tr>`;
     }
 
     const resumen = resumenRequisitos(lista, elementos);
     const resumenEl = document.getElementById('reqResumen');
     if (resumenEl) {
-        resumenEl.textContent = `${filtrados.length} de ${resumen.total} requisito(s) · ${resumen.aprobados} aprobado(s) · ${resumen.sinCubrir} sin cubrir · ${resumen.criticosPendientes} Must pendiente(s)`;
+        const plural = (n, singular, pluralForma) => `${n} ${n === 1 ? singular : pluralForma}`;
+        const cantidad = filtrados.length === resumen.total
+            ? plural(resumen.total, 'requisito', 'requisitos')
+            : `${filtrados.length} de ${resumen.total} requisitos`;
+        resumenEl.textContent = [
+            cantidad,
+            plural(resumen.aprobados, 'aprobado', 'aprobados'),
+            plural(resumen.sinCubrir, 'sin cubrir', 'sin cubrir'),
+            plural(resumen.criticosPendientes, 'Must pendiente', 'Must pendientes')
+        ].join(' · ');
     }
 
     renderizarTrazabilidadRequisitos(lista, elementos);
@@ -151,22 +182,19 @@ function renderizarTrazabilidadRequisitos(lista, elementos) {
     const elems = elementos || reqElementos();
 
     if (!reqs.length) {
-        body.innerHTML = '<tr><td colspan="4" class="u-text-center">Aún no hay requisitos registrados.</td></tr>';
+        body.innerHTML = '<tr><td colspan="3" class="req-vacio">Aún no hay requisitos registrados.</td></tr>';
         return;
     }
 
     body.innerHTML = reqs.map(r => {
         const cubiertos = elementosQueCubren(r, elems);
         const celdas = cubiertos.map(e =>
-            `<span class="req-badge req-badge--cubierto">${reqEsc(e.codigo || e.nombre || 'Elemento')}</span> ${reqEsc(e.nombre || '')}`
-        ).join('<br>') || '<span class="u-text-muted">—</span>';
+            `<div class="req-matrix-item"><span class="req-codigo">${reqEsc(e.codigo || 'EDT')}</span> ${reqEsc(e.nombre || '')}</div>`
+        ).join('') || '<span class="req-cob req-cob--none"><i class="req-dot" aria-hidden="true"></i>Sin cubrir</span>';
         return `<tr>
-            <th scope="row">${reqEsc(r.codigo || String(r.id))}</th>
+            <th scope="row"><span class="req-codigo">${reqEsc(r.codigo || String(r.id))}</span></th>
             <td>${reqEsc(r.necesidad || '')}</td>
             <td>${celdas}</td>
-            <td>${cubiertos.length
-                ? `<span class="req-badge req-badge--cubierto">${cubiertos.length} elemento(s)</span>`
-                : '<span class="req-badge req-badge--sin-cobertura">Sin cubrir</span>'}</td>
         </tr>`;
     }).join('');
 }
@@ -199,7 +227,7 @@ function abrirModalRequisito(id) {
                 <h3 id="reqModalTitulo">${item ? 'Editar' : 'Nuevo'} requisito</h3>
                 <span class="close-modal" onclick="cerrarModalGeneric()" aria-label="Cerrar diálogo">&times;</span>
             </div>
-            <form onsubmit="event.preventDefault(); guardarRequisito(${item ? `'${reqEsc(item.id)}'` : 'null'});">
+            <form data-id="${item ? reqEsc(String(item.id)) : ''}" onsubmit="event.preventDefault(); guardarRequisito(this.dataset.id || null);">
                 <input type="hidden" id="reqId" value="${valor('id')}">
                 <div class="form-group">
                     <label for="reqCodigo">Código</label>

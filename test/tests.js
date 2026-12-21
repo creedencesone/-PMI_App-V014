@@ -1687,3 +1687,229 @@ QUnit.test('la fusión no pierde filas cuando un código explícito coincide con
     assert.ok(generada, 'la fila sin código recibe un correlativo libre');
     assert.strictEqual(generada.nombre, 'Sin código');
 });
+
+QUnit.module('Entregables');
+
+QUnit.test('resumenEntregables agrupa estados y distingue aceptados', assert => {
+    const lista = [
+        { estado: 'pendiente' },
+        { estado: 'no_comenzado' },
+        { estado: 'en_curso' },
+        { estado: 'con_observaciones' },
+        { estado: 'entregado' },
+        { estado: 'aprobado' },
+        { estado: 'no_aplica' },
+        {}
+    ];
+    const r = resumenEntregables(lista);
+    assert.strictEqual(r.total, 8);
+    assert.strictEqual(r.pendientes, 3, 'pendiente + no_comenzado + sin estado');
+    assert.strictEqual(r.enCurso, 2, 'en_curso + con_observaciones');
+    assert.strictEqual(r.entregados, 2, 'entregado + aprobado');
+    assert.strictEqual(r.aceptados, 1, 'solo aceptado/aprobado');
+});
+
+QUnit.test('siguienteCodigoEntregable ignora códigos ajenos y calcula el siguiente ENT', assert => {
+    assert.strictEqual(siguienteCodigoEntregable([]), 'ENT-001');
+    assert.strictEqual(siguienteCodigoEntregable([{ codigo: 'MAN-009' }, { codigo: 'ent-007' }, { codigo: '' }]), 'ENT-008');
+});
+
+QUnit.test('entFiltrar combina texto, estado, hito, sitio y celdas "sin"', assert => {
+    const lista = [
+        { codigo: 'ENT-001', nombre: 'Equipo', responsable: 'Luis', sitio: 'Madrid', hito: 'H1', estado: 'pendiente' },
+        { codigo: 'ENT-002', nombre: 'Pruebas FAT', responsable: 'Ana', sitio: "O'Higgins", hito: 'H1', estado: 'en_curso' },
+        { codigo: 'ENT-003', nombre: 'Formación', responsable: 'Eva', sitio: '', hito: '', estado: 'aceptado' }
+    ];
+    assert.strictEqual(entFiltrar(lista, {}).length, 3);
+    assert.deepEqual(entFiltrar(lista, { texto: 'ana' }).map(e => e.codigo), ['ENT-002']);
+    assert.deepEqual(entFiltrar(lista, { sitio: "O'Higgins" }).map(e => e.codigo), ['ENT-002']);
+    assert.deepEqual(entFiltrar(lista, { sitio: window.ENT_SIN_VALOR }).map(e => e.codigo), ['ENT-003']);
+    assert.deepEqual(entFiltrar(lista, { hito: window.ENT_SIN_VALOR }).map(e => e.codigo), ['ENT-003']);
+    assert.deepEqual(entFiltrar(lista, { sitio: window.ENT_SIN_VALOR, hito: window.ENT_SIN_VALOR }).map(e => e.codigo), ['ENT-003']);
+    assert.deepEqual(entFiltrar(lista, { estado: 'en_curso' }).map(e => e.codigo), ['ENT-002']);
+});
+
+QUnit.test('renderEntMatriz lista entregables por fila y hitos por columna con data-* seguros', assert => {
+    const anteriorGet = document.getElementById;
+    const anteriorProyecto = window.proyecto;
+    const tabla = { innerHTML: '' };
+    document.getElementById = id => (id === 'entMatrizTabla' ? tabla : null);
+    try {
+        const datos = [
+            { id: 1, codigo: 'ENT-001', nombre: 'Plataforma web', sitio: "O'Higgins", hito: 'H1', estado: 'pendiente' },
+            { id: 2, codigo: 'ENT-002', nombre: 'Manual de uso', sitio: '', hito: '', estado: 'pendiente' }
+        ];
+        window.proyecto = { entregables: datos, elementosGantt: [{ id: 9, tipo: 'hito', codigo: 'H1', nombre: 'Aprobación del Acta' }] };
+        renderEntMatriz(datos);
+        assert.true(tabla.innerHTML.includes('<th scope="col">Entregable</th>'), 'la primera columna es Entregable');
+        assert.strictEqual((tabla.innerHTML.match(/<th scope="col"/g) || []).length, 3, 'columnas: Entregable + hito + Sin hito, sin duplicados');
+        assert.true(tabla.innerHTML.includes('<span class="ent-matriz-nombre">Plataforma web</span>'), 'la fila muestra el nombre del entregable');
+        assert.true(tabla.innerHTML.includes('<span class="ent-matriz-nombre">Manual de uso</span>'), 'también los entregables sin hito ni sitio');
+        assert.true(tabla.innerHTML.includes('data-sitio="O&#39;Higgins"'), 'el sitio queda escapado en data-sitio como dato secundario');
+        assert.true(tabla.innerHTML.includes('onclick="entFiltrarMatriz(this.dataset.sitio, this.dataset.hito)"'), 'onclick sin interpolar datos');
+        assert.false(tabla.innerHTML.includes("entFiltrarMatriz('O"), 'no rompe el JS inline con apóstrofos');
+    } finally {
+        document.getElementById = anteriorGet;
+        if (anteriorProyecto === undefined) delete window.proyecto; else window.proyecto = anteriorProyecto;
+    }
+});
+
+QUnit.test('entFiltrarMatriz traduce celdas vacías a "sin valor" y permite alternar', assert => {
+    const anteriorGet = document.getElementById;
+    const anteriorRender = window.renderizarEntregables;
+    const selSitio = { value: '' };
+    const selHito = { value: '' };
+    document.getElementById = id => (id === 'entFiltroSitio' ? selSitio : (id === 'entFiltroHito' ? selHito : null));
+    window.renderizarEntregables = () => {};
+    try {
+        entFiltrarMatriz('', '');
+        assert.strictEqual(selSitio.value, window.ENT_SIN_VALOR);
+        assert.strictEqual(selHito.value, window.ENT_SIN_VALOR);
+        entFiltrarMatriz('', '');
+        assert.strictEqual(selSitio.value, '', 'segundo clic limpia el filtro');
+        assert.strictEqual(selHito.value, '');
+        entFiltrarMatriz("O'Higgins", 'H1');
+        assert.strictEqual(selSitio.value, "O'Higgins");
+        assert.strictEqual(selHito.value, 'H1');
+    } finally {
+        document.getElementById = anteriorGet;
+        window.renderizarEntregables = anteriorRender;
+    }
+});
+
+QUnit.test('el modal de entregable permite escribir hito y sitio nuevos', assert => {
+    const anteriorGet = document.getElementById;
+    const anteriorProyecto = window.proyecto;
+    const contenedor = { innerHTML: '' };
+    document.getElementById = id => (id === 'modalContainer' ? contenedor : null);
+    try {
+        window.proyecto = {
+            entregables: [{ id: 1, codigo: 'ENT-001', nombre: 'Existente', hito: 'H1', sitio: 'Madrid', estado: 'pendiente' }],
+            elementosGantt: [{ id: 9, tipo: 'hito', codigo: '2.1', nombre: 'Aprobación del Acta' }]
+        };
+        abrirModalEntregable(null);
+        assert.true(contenedor.innerHTML.includes('<input type="text" id="entHito"'), 'hito es texto libre');
+        assert.true(contenedor.innerHTML.includes('<input type="text" id="entSitio"'), 'sitio es texto libre');
+        assert.true(contenedor.innerHTML.includes('list="entHitosLista"'), 'sugerencias de hito');
+        assert.true(contenedor.innerHTML.includes('value="2.1"'), 'sugiere hitos del cronograma');
+        assert.true(contenedor.innerHTML.includes('value="Madrid"'), 'sugiere sitios existentes');
+        assert.false(contenedor.innerHTML.includes('<select id="entHito"'), 'ya no limita a opciones existentes');
+        assert.true(contenedor.innerHTML.includes('data-id=""'), 'el formulario nuevo no depende de un id inline');
+    } finally {
+        document.getElementById = anteriorGet;
+        if (anteriorProyecto === undefined) delete window.proyecto; else window.proyecto = anteriorProyecto;
+    }
+});
+
+QUnit.test('entActividadesEjecucion lista solo actividades del cronograma en ejecución', assert => {
+    const anteriorProyecto = window.proyecto;
+    try {
+        window.proyecto = {
+            elementosGantt: [{ id: 1, tipo: 'actividad', codigo: '1.1', nombre: 'Planificación' }],
+            elementosGanttEjecucion: [
+                { id: 10, tipo: 'edt', codigo: '1', nombre: 'Fase' },
+                { id: 11, tipo: 'actividad', codigo: '1.1', nombre: 'Ejecución de obra' },
+                { id: 12, tipo: 'hito', codigo: '1.2', nombre: 'Acta' },
+                { id: 13, tipo: 'actividad', nombre: 'Pruebas FAT' }
+            ]
+        };
+        const lista = entActividadesEjecucion();
+        assert.deepEqual(lista.map(a => a.id), ['11', '13'], 'solo actividades de ejecución, en su orden');
+        assert.strictEqual(lista[0].etiqueta, '1.1 · Ejecución de obra');
+        assert.strictEqual(lista[1].etiqueta, 'Pruebas FAT');
+        assert.strictEqual(entActividadEjecucionLabel(11), '1.1 · Ejecución de obra');
+        assert.strictEqual(entActividadEjecucionLabel('99'), 'Actividad no disponible (99)');
+        assert.strictEqual(window.proyecto.entregables, undefined, 'no muta el proyecto');
+
+        delete window.proyecto.elementosGanttEjecucion;
+        assert.deepEqual(entActividadesEjecucion().map(a => a.id), ['1'], 'sin cronograma en ejecución usa la copia de planificación');
+    } finally {
+        if (anteriorProyecto === undefined) delete window.proyecto; else window.proyecto = anteriorProyecto;
+    }
+});
+
+QUnit.test('el modal de entregable permite asignarlo a una actividad del cronograma en ejecución', assert => {
+    const anteriorGet = document.getElementById;
+    const anteriorProyecto = window.proyecto;
+    const contenedor = { innerHTML: '' };
+    document.getElementById = id => (id === 'modalContainer' ? contenedor : null);
+    try {
+        window.proyecto = {
+            entregables: [{ id: 1, codigo: 'ENT-001', nombre: 'Existente', estado: 'pendiente', actividadEjecucionId: '11' }],
+            elementosGanttEjecucion: [
+                { id: 11, tipo: 'actividad', codigo: '2.1', nombre: 'Instalación' },
+                { id: 12, tipo: 'hito', codigo: '2.2', nombre: 'Fin de fase' }
+            ]
+        };
+        abrirModalEntregable('1');
+        assert.true(contenedor.innerHTML.includes('<select id="entActividadEjecucionId"'), 'incluye el selector de actividad');
+        assert.true(contenedor.innerHTML.includes('value="11" selected'), 'preselecciona la actividad asignada');
+        assert.true(contenedor.innerHTML.includes('2.1 · Instalación'), 'muestra código y nombre de la actividad');
+        assert.false(contenedor.innerHTML.includes('value="12"'), 'no ofrece hitos como actividad');
+
+        abrirModalEntregable(null);
+        assert.true(contenedor.innerHTML.includes('<label for="entActividadEjecucionId">Actividad del cronograma en ejecución</label>'), 'etiqueta clara');
+        assert.true(contenedor.innerHTML.includes('<option value="">— Sin asignar —</option>'), 'permite dejarlo sin asignar');
+    } finally {
+        document.getElementById = anteriorGet;
+        if (anteriorProyecto === undefined) delete window.proyecto; else window.proyecto = anteriorProyecto;
+    }
+});
+
+QUnit.test('guardarEntregable persiste y permite limpiar la actividad del cronograma en ejecución', assert => {
+    const anteriorGet = document.getElementById;
+    const anteriorProyecto = window.proyecto;
+    const stubs = ['guardarProyecto', 'cerrarModalGeneric', 'mostrarToast', 'registrarBitacora', 'renderizarEntregables'];
+    const previos = {};
+    const valores = {
+        entCodigo: 'ENT-001', entNombre: 'Manual de operación', entDescripcion: '',
+        entHito: '', entSitio: '', entActividadEjecucionId: '11', entEstado: 'pendiente',
+        entFechaEntrega: '', entResponsable: '', entCriterios: '', entFecha: '2026-01-10'
+    };
+    document.getElementById = id => ({ value: valores[id] != null ? valores[id] : '' });
+    stubs.forEach(nombre => { previos[nombre] = window[nombre]; window[nombre] = () => {}; });
+    try {
+        window.proyecto = { entregables: [{ id: 1, codigo: 'ENT-001', nombre: 'Manual de operación' }] };
+        guardarEntregable('1');
+        assert.strictEqual(window.proyecto.entregables[0].actividadEjecucionId, '11', 'guarda la actividad elegida');
+
+        valores.entActividadEjecucionId = '';
+        guardarEntregable('1');
+        assert.strictEqual(window.proyecto.entregables[0].actividadEjecucionId, null, 'permite desasignarla');
+    } finally {
+        document.getElementById = anteriorGet;
+        if (anteriorProyecto === undefined) delete window.proyecto; else window.proyecto = anteriorProyecto;
+        stubs.forEach(nombre => {
+            if (previos[nombre] === undefined) delete window[nombre]; else window[nombre] = previos[nombre];
+        });
+    }
+});
+
+QUnit.test('las métricas unificadas usan el panel y caen al Gantt solo si está vacío', assert => {
+    const conPanel = {
+        entregables: [{ estado: 'entregado' }, { estado: 'en_curso' }, { estado: 'pendiente' }],
+        elementosGantt: [{ tipo: 'entregable', progreso: 100 }]
+    };
+    const r = resumenEntregablesProyecto(conPanel);
+    assert.strictEqual(r.total, 3, 'prioriza el panel Entregables');
+    assert.strictEqual(r.progreso, 50, '(100+50+0)/3 redondeado');
+    assert.strictEqual(r.completados, 1);
+    assert.strictEqual(valorEntregado(conPanel), 50, 'la cartera usa el mismo cálculo');
+    assert.strictEqual(progresoProyecto({ entregables: [{ estado: 'entregado' }], elementosGantt: [], procesos: [] }), 30, 'aporta el 30% de la ponderación');
+
+    const soloGantt = { entregables: [], elementosGantt: [{ tipo: 'entregable', progreso: 100 }, { tipo: 'entregable', progreso: 40 }] };
+    const g = resumenEntregablesProyecto(soloGantt);
+    assert.strictEqual(g.total, 2, 'fallback al cronograma');
+    assert.strictEqual(g.progreso, 70);
+    assert.strictEqual(g.completados, 1);
+    assert.strictEqual(progresoDeEntregableEstado('aprobado'), 100);
+    assert.strictEqual(progresoDeEntregableEstado('rechazado'), 0);
+    assert.strictEqual(resumirCartera([{ id: 1, entregables: [{ estado: 'aprobado' }], elementosGantt: [] }]).entregablesAceptados, 1);
+    const cierre = evaluarChecklistCierre({
+        procesos: [{ id: 1, completado: true }],
+        entregables: [{ estado: 'aprobado' }],
+        elementosGantt: [],
+        requisitos: [], cambios: [], riesgos: [], lecciones: []
+    }).find(x => x.clave === 'entregables');
+    assert.true(cierre.ok, 'el cierre reconoce entregables aceptados del panel');
+});

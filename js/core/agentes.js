@@ -31,7 +31,9 @@ function construirContextoAgente(proyecto, metricas) {
     const ex = metricas && typeof metricas === 'object' ? metricas : {};
     const elementos = Array.isArray(p.elementosGantt) ? p.elementosGantt : [];
     const actividades = elementos.filter(e => e && e.tipo === 'actividad');
-    const entregables = elementos.filter(e => e && e.tipo === 'entregable');
+    const entregables = typeof entregablesDeProyecto === 'function'
+        ? entregablesDeProyecto(p)
+        : elementos.filter(e => e && e.tipo === 'entregable').map(e => Object.assign({}, e, { completado: numeroAgente(e.progreso) >= 100 }));
     const riesgos = Array.isArray(p.riesgos) ? p.riesgos : [];
     const calidad = p.calidad && typeof p.calidad === 'object' ? p.calidad : {};
     const noConformidades = Array.isArray(calidad.noConformidades) ? calidad.noConformidades : [];
@@ -53,7 +55,7 @@ function construirContextoAgente(proyecto, metricas) {
         cpi: numeroAgente(ex.cpi),
         actividades: actividades.length,
         entregables: entregables.length,
-        entregablesCompletados: entregables.filter(e => numeroAgente(e.progreso) >= 100).length,
+        entregablesCompletados: entregables.filter(e => e.completado || numeroAgente(e.progreso) >= 100).length,
         riesgosCriticos: riesgos.filter(r => r && r.nivel === 'critico' && r.estado !== 'cerrado').length,
         riesgosAltos: riesgos.filter(r => r && r.nivel === 'alto' && r.estado !== 'cerrado').length,
         equipo: Array.isArray(p.equipo) ? p.equipo.length : 0,

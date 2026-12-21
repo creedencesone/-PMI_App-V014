@@ -64,9 +64,26 @@ function entEsc(valor) {
     return typeof escapeHtml === 'function' ? escapeHtml(valor == null ? '' : String(valor)) : String(valor ?? '');
 }
 
+// Centinela de filtro: distingue "sin sitio/hito" del valor vacío que significa "todos".
+const ENT_SIN_VALOR = '__sin__';
+
+function entTexto(valor) {
+    return String(valor == null ? '' : valor).trim();
+}
+
 function entLista() {
     if (typeof proyecto === 'undefined' || !proyecto) return [];
     if (!Array.isArray(proyecto.entregables)) proyecto.entregables = [];
+    // Legado: importaciones antiguas sin id. Se repara en memoria para que
+    // editar/eliminar/cambiar estado apunten siempre a la fila correcta.
+    let maximo = proyecto.entregables.reduce((max, e) => {
+        const n = Number(e && e.id);
+        return Number.isFinite(n) && n > max ? n : max;
+    }, 0);
+    let base = Math.max(maximo, Date.now());
+    proyecto.entregables.forEach(e => {
+        if (e && (e.id == null || e.id === '')) e.id = ++base;
+    });
     return proyecto.entregables;
 }
 
@@ -107,18 +124,76 @@ function puedeEditarEntregables() {
 
 // ---------- Hitos y sitios del proyecto actual ----------
 
+/** Hitos del cronograma Gantt, indexados por código WBS (o nombre si no hay código). */
+function entHitosCronograma() {
+    if (typeof proyecto === 'undefined' || !proyecto) return [];
+    return (proyecto.elementosGantt || [])
+        .filter(e => e && e.tipo === 'hito')
+        .map(e => {
+            const nombre = entTexto(e.nombre);
+            const codigo = entTexto(e.codigo);
+            const id = codigo || nombre;
+            return id ? { id, codigo, nombre: nombre || codigo, corto: nombre || codigo } : null;
+        })
+        .filter(Boolean);
+}
+
 function entHitosConocidos() {
     const vistos = new Set();
-    return entLista().map(e => String(e.hito || '').trim()).filter(h => {
-        if (!h || vistos.has(h)) return false;
+    const gantt = entHitosCronograma();
+    const resultado = [];
+    entLista().forEach(e => {
+        const h = entTexto(e.hito);
+        if (!h || vistos.has(h)) return;
         vistos.add(h);
-        return true;
-    }).map(h => ({ id: h, nombre: h }));
+        const hitoGantt = gantt.find(x => x.id === h);
+        resultado.push(hitoGantt
+            ? { id: h, nombre: hitoGantt.nombre, codigo: hitoGantt.codigo, corto: hitoGantt.corto }
+            : { id: h, nombre: h });
+    });
+    return resultado;
+}
+
+/** Elementos del cronograma en ejecución (o copia de planificación si aún no se abrió). */
+function entElementosEjecucion() {
+    if (typeof proyecto === 'undefined' || !proyecto) return [];
+    if (Array.isArray(proyecto.elementosGanttEjecucion)) return proyecto.elementosGanttEjecucion;
+    // Al abrir el cronograma en ejecución por primera vez se copia el de
+    // planificación conservando los ids, así que sirve como referencia previa.
+    return Array.isArray(proyecto.elementosGantt) ? proyecto.elementosGantt : [];
+}
+
+/** Actividades del cronograma en ejecución, en su orden, para asignar entregables. */
+function entActividadesEjecucion() {
+    const vistos = new Set();
+    const resultado = [];
+    entElementosEjecucion().forEach(e => {
+        if (!e || (e.tipo !== 'actividad' && e.tipo !== 'tarea') || e.id == null || e.id === '') return;
+        const id = String(e.id);
+        if (vistos.has(id)) return;
+        vistos.add(id);
+        const codigo = entTexto(e.codigo);
+        const nombre = entTexto(e.nombre) || 'Actividad';
+        resultado.push({
+            id,
+            codigo,
+            nombre,
+            etiqueta: codigo && codigo !== nombre ? `${codigo} · ${nombre}` : nombre
+        });
+    });
+    return resultado;
+}
+
+function entActividadEjecucionLabel(id) {
+    const clave = entTexto(id);
+    if (!clave) return '';
+    const actividad = entActividadesEjecucion().find(a => a.id === clave);
+    return actividad ? actividad.etiqueta : `Actividad no disponible (${clave})`;
 }
 
 function entSitiosConocidos() {
     const vistos = new Set();
-    return entLista().map(e => String(e.sitio || '').trim()).filter(s => {
+    return entLista().map(e => entTexto(e.sitio)).filter(s => {
         if (!s || vistos.has(s)) return false;
         vistos.add(s);
         return true;
@@ -126,22 +201,36 @@ function entSitiosConocidos() {
 }
 
 function entHitoLabel(hito) {
-    if (!hito) return '—';
-    const h = entHitosConocidos().find(x => x.id === hito);
-    return h ? (h.codigo && h.corto ? `${h.codigo} · ${h.corto}` : (h.nombre || h.id)) : hito;
+    const clave = entTexto(hito);
+    if (!clave) return '—';
+    const h = entHitosConocidos().find(x => x.id === clave);
+    return h ? (h.codigo && h.corto ? `${h.codigo} · ${h.corto}` : (h.nombre || h.id)) : clave;
 }
 
 function entOpcionesHito() {
     const vistos = [];
     entHitosConocidos().forEach(h => { if (vistos.indexOf(h.id) < 0) vistos.push(h.id); });
-    entLista().forEach(e => { if (e.hito && vistos.indexOf(e.hito) < 0) vistos.push(e.hito); });
+    entLista().forEach(e => {
+        const h = entTexto(e.hito);
+        if (h && vistos.indexOf(h) < 0) vistos.push(h);
+    });
     return vistos.sort();
 }
 
 function entOpcionesSitio() {
     const vistos = entSitiosConocidos().slice();
-    entLista().forEach(e => { if (e.sitio && vistos.indexOf(e.sitio) < 0) vistos.push(e.sitio); });
-    return vistos;
+    entLista().forEach(e => { const s = entTexto(e.sitio); if (s && vistos.indexOf(s) < 0) vistos.push(s); });
+    return vistos.sort();
+}
+
+/** <datalist> con sugerencias únicas para los campos editables de hito/sitio. */
+function entDatalistHtml(id, valores) {
+    const unicos = [];
+    (valores || []).forEach(v => {
+        const valor = entTexto(v);
+        if (valor && unicos.indexOf(valor) < 0) unicos.push(valor);
+    });
+    return `<datalist id="${id}">` + unicos.map(v => `<option value="${entEsc(v)}"></option>`).join('') + '</datalist>';
 }
 
 /** <select> de estados agrupado por grupo funcional (para filtros y filas). */
@@ -171,21 +260,32 @@ function entFiltroValor(id) {
 }
 
 function entFiltrar(lista, f) {
-    return lista.filter(e =>
-        (!f.estado || (e.estado || 'pendiente') === f.estado) &&
-        (!f.hito || (e.hito || '') === f.hito) &&
-        (!f.sitio || (e.sitio || '') === f.sitio) &&
-        (!f.texto || `${e.codigo || ''} ${e.nombre || ''} ${e.responsable || ''} ${e.sitio || ''}`.toLowerCase().indexOf(f.texto) >= 0)
-    );
+    const filtro = f || {};
+    const estado = filtro.estado || '';
+    const hito = filtro.hito || '';
+    const sitio = filtro.sitio || '';
+    const texto = entTexto(filtro.texto).toLowerCase();
+    return lista.filter(e => {
+        const sinSitio = !entTexto(e.sitio);
+        const sinHito = !entTexto(e.hito);
+        const coincideSitio = !sitio || (sitio === ENT_SIN_VALOR ? sinSitio : entTexto(e.sitio) === sitio);
+        const coincideHito = !hito || (hito === ENT_SIN_VALOR ? sinHito : entTexto(e.hito) === hito);
+        const coincideEstado = !estado || (e.estado || 'pendiente') === estado;
+        const coincideTexto = !texto || `${e.codigo || ''} ${e.nombre || ''} ${e.responsable || ''} ${e.sitio || ''} ${entActividadEjecucionLabel(e.actividadEjecucionId)}`.toLowerCase().indexOf(texto) >= 0;
+        return coincideSitio && coincideHito && coincideEstado && coincideTexto;
+    });
 }
 
 /** Clic en una celda de la matriz: filtra por sitio+hito (o limpia si ya estaba activo). */
 function entFiltrarMatriz(sitio, hito) {
     const selSitio = document.getElementById('entFiltroSitio');
     const selHito = document.getElementById('entFiltroHito');
-    const activo = selSitio && selHito && selSitio.value === sitio && selHito.value === hito;
-    if (selSitio) selSitio.value = activo ? '' : sitio;
-    if (selHito) selHito.value = activo ? '' : hito;
+    // Una celda "Sin sitio"/"Sin hito" usa el centinela para no confundirse con "Todos".
+    const valorSitio = entTexto(sitio) || ENT_SIN_VALOR;
+    const valorHito = entTexto(hito) || ENT_SIN_VALOR;
+    const activo = selSitio && selHito && selSitio.value === valorSitio && selHito.value === valorHito;
+    if (selSitio) selSitio.value = activo ? '' : valorSitio;
+    if (selHito) selHito.value = activo ? '' : valorHito;
     renderizarEntregables();
 }
 
@@ -210,26 +310,32 @@ function renderEntMatriz(lista) {
         return;
     }
     const hitos = entOpcionesHito();
-    const sitios = entOpcionesSitio().filter(s => lista.some(e => (e.sitio || '') === s));
-    const sinSitio = lista.some(e => !e.sitio);
-    const conteo = (sitio, hito) => lista.filter(e => (e.sitio || '') === sitio && (e.hito || '') === hito).length;
-    let html = '<thead><tr><th scope="col">Sitio</th>';
-    hitos.forEach(h => { html += `<th scope="col" title="${entEsc(entHitoLabel(h))}">${entEsc(entHitoLabel(h))}</th>`; });
-    html += '<th scope="col" title="Entregables sin hito asignado">Sin hito</th><th scope="col">Total</th></tr></thead><tbody>';
-    const fila = (etiquetaSitio, sitioValor) => {
-        let celdas = '';
-        hitos.forEach(h => {
-            const n = conteo(sitioValor, h);
-            celdas += `<td class="ent-celda ${n === 0 ? 'ent-celda--cero' : ''}" onclick="entFiltrarMatriz('${entEsc(sitioValor)}','${entEsc(h)}')" title="${entEsc(etiquetaSitio)} · ${entEsc(entHitoLabel(h))}: ${n}">${n}</td>`;
+    const haySinHito = lista.some(e => !entTexto(e.hito));
+    const columnas = haySinHito ? hitos.concat(['']) : hitos.slice();
+    const etiquetaHito = h => h ? entHitoLabel(h) : 'Sin hito';
+    let html = '<thead><tr><th scope="col">Entregable</th>';
+    columnas.forEach(h => {
+        html += `<th scope="col" title="${entEsc(etiquetaHito(h))}">${entEsc(etiquetaHito(h))}</th>`;
+    });
+    html += '</tr></thead><tbody>';
+    lista.forEach(e => {
+        const hito = entTexto(e.hito);
+        const nombre = entTexto(e.nombre) || entTexto(e.codigo) || 'Sin nombre';
+        const sitio = entTexto(e.sitio);
+        const etiquetaSitio = sitio || 'Sin sitio';
+        const codigo = entTexto(e.codigo) || String(e.id || '');
+        const actividad = entActividadEjecucionLabel(e.actividadEjecucionId);
+        let celdas = `<th scope="row" class="ent-matriz-entregable">
+            <span class="ent-matriz-nombre">${entEsc(nombre)}</span>
+            <span class="ent-matriz-meta">${codigo ? entEsc(codigo) + ' · ' : ''}${entEsc(etiquetaSitio)}${actividad ? ' · Actividad: ' + entEsc(actividad) : ''}</span>
+        </th>`;
+        columnas.forEach(h => {
+            celdas += h === hito
+                ? `<td class="ent-celda ent-celda--activa"><button type="button" class="ent-matriz-marca" data-sitio="${entEsc(sitio)}" data-hito="${entEsc(h)}" onclick="entFiltrarMatriz(this.dataset.sitio, this.dataset.hito)" title="${entEsc(nombre)} · ${entEsc(etiquetaSitio)} · ${entEsc(etiquetaHito(h))}" aria-label="Filtrar por ${entEsc(etiquetaHito(h))} y sitio ${entEsc(etiquetaSitio)}"><span aria-hidden="true">●</span></button></td>`
+                : '<td class="ent-celda"></td>';
         });
-        const sinHito = conteo(sitioValor, '');
-        celdas += `<td class="ent-celda ${sinHito === 0 ? 'ent-celda--cero' : ''}" onclick="entFiltrarMatriz('${entEsc(sitioValor)}','')" title="${entEsc(etiquetaSitio)} · sin hito: ${sinHito}">${sinHito}</td>`;
-        const total = lista.filter(e => (e.sitio || '') === sitioValor).length;
-        celdas += `<td><strong>${total}</strong></td>`;
-        return `<tr><th scope="row">${entEsc(etiquetaSitio)}</th>${celdas}</tr>`;
-    };
-    sitios.forEach(s => { html += fila(s, s); });
-    if (sinSitio) html += fila('Sin sitio', '');
+        html += `<tr>${celdas}</tr>`;
+    });
     html += '</tbody>';
     tabla.innerHTML = html;
 }
@@ -258,8 +364,8 @@ function renderizarEntregables() {
         sel.innerHTML = html;
         sel.value = valor;
     };
-    poblar('entFiltroHito', entOpcionesHito().map(h => ({ value: h, label: entHitoLabel(h) })));
-    poblar('entFiltroSitio', entOpcionesSitio());
+    poblar('entFiltroHito', entOpcionesHito().map(h => ({ value: h, label: entHitoLabel(h) })).concat([{ value: ENT_SIN_VALOR, label: 'Sin hito' }]));
+    poblar('entFiltroSitio', entOpcionesSitio().concat([{ value: ENT_SIN_VALOR, label: 'Sin sitio' }]));
     // Estado: opciones agrupadas por grupo funcional
     const selEstado = document.getElementById('entFiltroEstado');
     if (selEstado) {
@@ -277,14 +383,17 @@ function renderizarEntregables() {
     if (tbody) {
         tbody.innerHTML = filtrados.map(e => {
             const estado = e.estado || 'pendiente';
+            const idSeguro = entEsc(String(e.id));
+            const actividad = entActividadEjecucionLabel(e.actividadEjecucionId);
             const estadoCelda = editable
-                ? `<select class="ent-est-sel" aria-label="Estado de ${entEsc(e.codigo || 'entregable')}" onchange="cambiarEstadoEntregable('${entEsc(e.id)}', this.value)">${entOpcionesEstadoHtml(estado)}</select>`
+                ? `<select class="ent-est-sel" data-id="${idSeguro}" aria-label="Estado de ${entEsc(e.codigo || 'entregable')}" onchange="cambiarEstadoEntregable(this.dataset.id, this.value)">${entOpcionesEstadoHtml(estado)}</select>`
                 : `<span class="req-badge req-badge--estado">${entEsc(ENT_ESTADOS[estado] || estado)}</span>`;
             return `<tr>
                 <th scope="row">${entEsc(e.codigo || String(e.id))}</th>
                 <td>
                     <strong>${entEsc(e.nombre || 'Sin nombre')}</strong>
                     <div class="u-fs-11 u-text-muted">${entEsc(e.descripcion || '')}</div>
+                    ${actividad ? `<div class="ent-actividad">Actividad: ${entEsc(actividad)}</div>` : ''}
                 </td>
                 <td>${entEsc(entHitoLabel(e.hito))}</td>
                 <td>${entEsc(e.sitio || '—')}</td>
@@ -292,8 +401,8 @@ function renderizarEntregables() {
                 <td>${entEsc(e.fechaEntrega || '—')}</td>
                 <td>${entEsc(e.responsable || '—')}</td>
                 <td class="req-acciones">${editable ? `
-                    <button type="button" class="edit-btn" onclick="abrirModalEntregable('${entEsc(e.id)}')" aria-label="Editar ${entEsc(e.codigo || 'entregable')}">Editar</button>
-                    <button type="button" class="delete-btn" onclick="eliminarEntregable('${entEsc(e.id)}')" aria-label="Eliminar ${entEsc(e.codigo || 'entregable')}">Eliminar</button>` : '<span class="u-text-muted">Solo lectura</span>'}</td>
+                    <button type="button" class="edit-btn" data-id="${idSeguro}" onclick="abrirModalEntregable(this.dataset.id)" aria-label="Editar ${entEsc(e.codigo || 'entregable')}">Editar</button>
+                    <button type="button" class="delete-btn" data-id="${idSeguro}" onclick="eliminarEntregable(this.dataset.id)" aria-label="Eliminar ${entEsc(e.codigo || 'entregable')}">Eliminar</button>` : '<span class="u-text-muted">Solo lectura</span>'}</td>
             </tr>`;
         }).join('') || '<tr><td colspan="8" class="u-text-center">No hay entregables que coincidan con los filtros.</td></tr>';
     }
@@ -313,16 +422,28 @@ function abrirModalEntregable(id) {
         return;
     }
     const lista = entLista();
-    const item = id != null ? lista.find(e => String(e.id) === String(id)) : null;
+    const item = id != null && id !== '' ? lista.find(e => String(e.id) === String(id)) : null;
     const hoy = new Date().toISOString().split('T')[0];
     const valor = (clave, defecto) => entEsc(item && item[clave] != null ? item[clave] : (defecto != null ? defecto : ''));
 
-    const opcionesHito = ['<option value="">— Sin hito —</option>']
-        .concat(entOpcionesHito().map(h => `<option value="${entEsc(h)}" ${item && item.hito === h ? 'selected' : ''}>${entEsc(entHitoLabel(h))}</option>`))
-        .join('');
-    const opcionesSitio = ['<option value="">— Sin sitio —</option>']
-        .concat(entOpcionesSitio().map(s => `<option value="${entEsc(s)}" ${item && item.sitio === s ? 'selected' : ''}>${entEsc(s)}</option>`))
-        .join('');
+    // Hito y sitio son texto libre con sugerencias: permite elegir valores
+    // existentes (incluidos hitos del cronograma) o crear nuevos.
+    const hitosDatalist = entDatalistHtml('entHitosLista', entOpcionesHito().concat(entHitosCronograma().map(h => h.id)));
+    const sitiosDatalist = entDatalistHtml('entSitiosLista', entOpcionesSitio());
+
+    // Actividades del cronograma en ejecución para asignar el entregable.
+    const actividades = entActividadesEjecucion();
+    const actividadActual = item ? entTexto(item.actividadEjecucionId) : '';
+    let actividadOpts = '<option value="">— Sin asignar —</option>';
+    actividades.forEach(a => {
+        actividadOpts += `<option value="${entEsc(a.id)}" ${actividadActual === a.id ? 'selected' : ''}>${entEsc(a.etiqueta)}</option>`;
+    });
+    if (actividadActual && !actividades.some(a => a.id === actividadActual)) {
+        actividadOpts += `<option value="${entEsc(actividadActual)}" selected>${entEsc(entActividadEjecucionLabel(actividadActual))}</option>`;
+    }
+    const ayudaActividad = actividades.length
+        ? 'Selecciona la actividad del cronograma en ejecución a la que contribuye este entregable.'
+        : 'El cronograma en ejecución aún no tiene actividades.';
 
     const container = document.getElementById('modalContainer');
     if (!container) return;
@@ -332,7 +453,7 @@ function abrirModalEntregable(id) {
                 <h3 id="entModalTitulo">${item ? 'Editar' : 'Nuevo'} entregable</h3>
                 <span class="close-modal" onclick="cerrarModalGeneric()" aria-label="Cerrar diálogo">&times;</span>
             </div>
-            <form onsubmit="event.preventDefault(); guardarEntregable(${item ? `'${entEsc(item.id)}'` : 'null'});">
+            <form data-id="${item ? entEsc(String(item.id)) : ''}" onsubmit="event.preventDefault(); guardarEntregable(this.dataset.id || null);">
                 <input type="hidden" id="entId" value="${valor('id')}">
                 <div class="form-group">
                     <label for="entCodigo">Código</label>
@@ -347,8 +468,15 @@ function abrirModalEntregable(id) {
                     <textarea id="entDescripcion" rows="2" maxlength="2000" placeholder="Qué se entrega y alcance">${valor('descripcion')}</textarea>
                 </div>
                 <div class="form-row">
-                    <div class="form-group"><label for="entHito">Hito</label><select id="entHito">${opcionesHito}</select></div>
-                    <div class="form-group"><label for="entSitio">Sitio</label><select id="entSitio">${opcionesSitio}</select></div>
+                    <div class="form-group"><label for="entHito">Hito</label><input type="text" id="entHito" list="entHitosLista" maxlength="120" value="${valor('hito')}" placeholder="Selecciona o escribe un hito"></div>
+                    <div class="form-group"><label for="entSitio">Sitio</label><input type="text" id="entSitio" list="entSitiosLista" maxlength="160" value="${valor('sitio')}" placeholder="Selecciona o escribe un sitio"></div>
+                </div>
+                ${hitosDatalist}
+                ${sitiosDatalist}
+                <div class="form-group">
+                    <label for="entActividadEjecucionId">Actividad del cronograma en ejecución</label>
+                    <select id="entActividadEjecucionId" aria-describedby="entActividadEjecucionAyuda">${actividadOpts}</select>
+                    <small id="entActividadEjecucionAyuda" class="form-text">${entEsc(ayudaActividad)}</small>
                 </div>
                 <div class="form-row">
                     <div class="form-group"><label for="entEstado">Estado</label><select id="entEstado">${entOpcionesEstadoHtml(item && item.estado ? item.estado : 'pendiente')}</select></div>
@@ -388,6 +516,7 @@ function guardarEntregable(id) {
         descripcion: valor('entDescripcion'),
         hito: valor('entHito'),
         sitio: valor('entSitio'),
+        actividadEjecucionId: valor('entActividadEjecucionId') || null,
         estado: valor('entEstado') || 'pendiente',
         fechaEntrega: valor('entFechaEntrega'),
         responsable: valor('entResponsable'),
@@ -396,14 +525,16 @@ function guardarEntregable(id) {
     };
 
     const lista = entLista();
-    const anterior = id != null ? lista.find(e => String(e.id) === String(id)) : null;
+    const idEdicion = id == null || id === '' || id === 'null' || id === 'undefined' ? null : id;
+    const anterior = idEdicion != null ? lista.find(e => String(e.id) === String(idEdicion)) : null;
     const antes = anterior && typeof clonarParaBitacora === 'function' ? clonarParaBitacora(anterior) : (anterior ? { ...anterior } : null);
-    let entidadId = id;
+    let entidadId = idEdicion;
 
     if (anterior) {
         Object.assign(anterior, datos);
     } else {
         entidadId = Date.now();
+        while (lista.some(e => String(e.id) === String(entidadId))) entidadId++;
         lista.push({ id: entidadId, ...datos });
     }
 
@@ -447,9 +578,15 @@ function eliminarEntregable(id) {
 
 window.ENT_ESTADOS = ENT_ESTADOS;
 window.ENT_GRUPOS = ENT_GRUPOS;
+window.ENT_SIN_VALOR = ENT_SIN_VALOR;
 window.siguienteCodigoEntregable = siguienteCodigoEntregable;
 window.esEntregableEntregado = esEntregableEntregado;
 window.resumenEntregables = resumenEntregables;
+window.entFiltrar = entFiltrar;
+window.entHitosCronograma = entHitosCronograma;
+window.entActividadesEjecucion = entActividadesEjecucion;
+window.entActividadEjecucionLabel = entActividadEjecucionLabel;
+window.renderEntMatriz = renderEntMatriz;
 window.renderizarEntregables = renderizarEntregables;
 window.entFiltrarMatriz = entFiltrarMatriz;
 window.abrirModalEntregable = abrirModalEntregable;

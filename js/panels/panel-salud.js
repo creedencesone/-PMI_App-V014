@@ -284,7 +284,9 @@ function actualizarPanelSalud() {
     // 7. OTROS INDICADORES
     // ============================================
     let defectos = proyecto.defectos || 0;
-    let totalEntregables = elementosGantt.filter(e => e.tipo === 'entregable').length || 1;
+    let totalEntregables = (typeof resumenEntregablesProyecto === 'function'
+        ? resumenEntregablesProyecto(proyecto).total
+        : elementosGantt.filter(e => e.tipo === 'entregable').length) || 1;
     let indiceDefectos = defectos / totalEntregables;
     let defectosEstado = indiceDefectos <= 0.5 ? 'Excelente' : (indiceDefectos <= 2 ? 'Aceptable' : 'Alto');
 
@@ -727,15 +729,14 @@ async function exportarSaludPDF() {
     const procesosCompletados = (typeof contarProcesosCompletados === 'function') ? contarProcesosCompletados(proyecto) : (proyecto.procesos || []).filter(p => p.completado).length;
     const progresoProcesos = procesosCompletados / totalProcesos;
 
-    // 2. Progreso de ENTREGABLES (desde el cronograma Gantt)
-    let entregables = (proyecto.elementosGantt || []).filter(e => e.tipo === 'entregable');
-    let totalEntregables = entregables.length || 1;
-    let progresoEntregables = 0;
-
-    if (entregables.length > 0) {
-        let sumaProgreso = entregables.reduce((sum, e) => sum + (e.progreso || 0), 0);
-        progresoEntregables = sumaProgreso / (totalEntregables * 100);
-    }
+    // 2. Progreso de ENTREGABLES (panel Entregables; si está vacío, cronograma Gantt)
+    let resumenEntregables = (typeof resumenEntregablesProyecto === 'function')
+        ? resumenEntregablesProyecto(proyecto)
+        : null;
+    let entregables = resumenEntregables ? resumenEntregables.lista : (proyecto.elementosGantt || []).filter(e => e.tipo === 'entregable');
+    let progresoEntregables = resumenEntregables
+        ? (resumenEntregables.total > 0 ? resumenEntregables.progreso / 100 : 0)
+        : (entregables.length > 0 ? entregables.reduce((sum, e) => sum + (e.progreso || 0), 0) / (entregables.length * 100) : 0);
 
     // 3. Progreso de ACTIVIDADES (del Gantt)
     let actividades = (proyecto.elementosGantt || []).filter(e => e.tipo === 'actividad');
@@ -764,7 +765,10 @@ async function exportarSaludPDF() {
 function diagnosticarProgreso() {
     let elementos = proyecto.elementosGantt || [];
     let actividades = elementos.filter(e => e.tipo === 'actividad');
-    let entregables = elementos.filter(e => e.tipo === 'entregable');
+    let resumenEntregables = (typeof resumenEntregablesProyecto === 'function')
+        ? resumenEntregablesProyecto(proyecto)
+        : null;
+    let entregables = resumenEntregables ? resumenEntregables.lista : elementos.filter(e => e.tipo === 'entregable');
     let hitos = elementos.filter(e => e.tipo === 'hito');
     const procesosCompletados = (typeof contarProcesosCompletados === 'function') ? contarProcesosCompletados(proyecto) : (proyecto.procesos || []).filter(p => p.completado).length;
     const totalProcesos = (typeof PROCESOS_PMBOK !== 'undefined') ? PROCESOS_PMBOK.length : 40;
@@ -777,7 +781,9 @@ function diagnosticarProgreso() {
     }
 
     let progEnt = 0;
-    if (entregables.length > 0) {
+    if (resumenEntregables) {
+        progEnt = resumenEntregables.total > 0 ? resumenEntregables.progreso / 100 : 0;
+    } else if (entregables.length > 0) {
         let suma = entregables.reduce((s, e) => s + (e.progreso || 0), 0);
         progEnt = suma / (entregables.length * 100);
     }
@@ -828,7 +834,7 @@ function diagnosticarProgreso() {
             <div style="margin-top: 16px; padding: 12px; background: rgba(0,122,255,0.2); border-radius: 8px;">
                 <strong> ¿Qué significa?</strong><br>
                 • ${actividades.length === 0 ? ' No tienes ACTIVIDADES en el Gantt. Créalas para que aporten 40%.' : ' Tienes actividades.'}<br>
-                • ${entregables.length === 0 ? ' No tienes ENTREGABLES en el Gantt. Créalos para que aporten 30%.' : ' Tienes entregables.'}<br>
+                • ${entregables.length === 0 ? ' No tienes ENTREGABLES registrados. Créalos o impórtalos para que aporten 30%.' : ' Tienes entregables.'}<br>
                 • ${procesosCompletados === totalProcesos ? ' Todos los procesos completados.' : ' Te faltan ' + (totalProcesos - procesosCompletados) + ' procesos por completar.'}<br>
                 • ${hitos.length === 0 ? ' No tienes HITOS en el Gantt. Créalos para que aporten 10%.' : ' Tienes hitos.'}
             </div>

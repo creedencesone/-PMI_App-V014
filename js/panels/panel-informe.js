@@ -160,7 +160,9 @@ function actualizarInformeCompleto() {
 
     let satisfaccion = proyecto.satisfaccionPromedio || 0;
     let indiceDefectos = 0;
-    let totalEntregables = elementosGantt.filter(e => e.tipo === 'entregable').length || 1;
+    let totalEntregables = (typeof resumenEntregablesProyecto === 'function'
+        ? resumenEntregablesProyecto(proyecto).total
+        : elementosGantt.filter(e => e.tipo === 'entregable').length) || 1;
     if (proyecto.defectos !== undefined) indiceDefectos = proyecto.defectos / totalEntregables;
     let velocidadEquipo = esAgile
         ? (typeof calcularVelocidadEquipo === 'function' ? calcularVelocidadEquipo(proyecto) : (proyecto.velocidadEquipo || 0))
@@ -262,7 +264,20 @@ function actualizarInformeCompleto() {
     }
 
     // 6. INFORME DE HITOS Y ENTREGABLES
-    let hitosEntregables = elementosGantt.filter(e => e.tipo === 'hito' || e.tipo === 'entregable' || !e.tipo);
+    let hitosGanttInforme = elementosGantt.filter(e => e.tipo === 'hito' || !e.tipo);
+    let resumenEntInforme = (typeof resumenEntregablesProyecto === 'function')
+        ? resumenEntregablesProyecto(proyecto)
+        : null;
+    let entregablesInforme = resumenEntInforme
+        ? resumenEntInforme.lista
+        : elementosGantt.filter(e => e.tipo === 'entregable');
+    let hitosEntregables = hitosGanttInforme.concat(entregablesInforme.map(e => ({
+        tipo: 'entregable',
+        nombre: e.nombre || e.tarea || '',
+        finPlan: e.finPlan || e.fechaEntrega || '',
+        finReal: e.finReal || '',
+        progreso: Number(e.progreso) || 0
+    })));
     hitosEntregables.sort((a, b) => {
         let order = { hito: 0, entregable: 1 };
         return (order[a.tipo] || 0) - (order[b.tipo] || 0);

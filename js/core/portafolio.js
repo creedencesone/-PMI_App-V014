@@ -52,13 +52,53 @@ function monedaCartera(proyectos, preferida) {
     return mejor;
 }
 
+/** Progreso equivalente (0-100) de un entregable del panel según su estado. */
+function progresoDeEntregableEstado(estado) {
+    const clave = String(estado || 'pendiente').toLowerCase().trim();
+    if (['entregado', 'aceptado', 'entregado_indra', 'aprobado'].includes(clave)) return 100;
+    if (['en_curso', 'en_desarrollo', 'en_revision_interna', 'con_observaciones'].includes(clave)) return 50;
+    return 0;
+}
+
+/**
+ * Lista canónica de entregables del proyecto. Si el panel Entregables tiene
+ * datos es la fuente de verdad; si no, se usan los entregables del Gantt.
+ */
+function entregablesDeProyecto(p) {
+    if (!p) return [];
+    const panel = Array.isArray(p.entregables) ? p.entregables.filter(e => e && typeof e === 'object') : [];
+    if (panel.length) {
+        return panel.map(e => {
+            const progreso = progresoDeEntregableEstado(e.estado);
+            return Object.assign({}, e, { progreso, completado: progreso >= 100 });
+        });
+    }
+    const elementos = Array.isArray(p.elementosGantt) ? p.elementosGantt : [];
+    return elementos
+        .filter(e => e && e.tipo === 'entregable')
+        .map(e => {
+            const progreso = Number(e.progreso) || 0;
+            return Object.assign({}, e, { progreso, completado: progreso >= 100 });
+        });
+}
+
+/** Métricas unificadas: total, avance medio (0-100) y completados. */
+function resumenEntregablesProyecto(p) {
+    const lista = entregablesDeProyecto(p);
+    const total = lista.length;
+    const progreso = total
+        ? Math.round(lista.reduce((s, e) => s + (Number(e.progreso) || 0), 0) / total)
+        : 0;
+    return { total, progreso, completados: lista.filter(e => e.completado).length, lista };
+}
+
 /** Progreso único: activities y tareas por igual, con la misma ponderación. */
 function progresoProyecto(p) {
     if (!p) return 0;
     const elementos = p.elementosGantt || [];
     const tipos = new Set(['actividad', 'tarea']);
     const actividades = elementos.filter(e => e && tipos.has(e.tipo));
-    const entregables = elementos.filter(e => e && e.tipo === 'entregable');
+    const entregablesResumen = resumenEntregablesProyecto(p);
     const hitos = elementos.filter(e => e && e.tipo === 'hito');
     const procesos = p.procesos || [];
     const media = (lista, campo) => lista.length
@@ -66,8 +106,9 @@ function progresoProyecto(p) {
         : 0;
     const procesosOk = procesos.length ? procesos.filter(x => x && x.completado).length / procesos.length : 0;
     const hitosOk = hitos.length ? hitos.filter(h => (Number(h.progreso) || 0) >= 100).length / hitos.length : 0;
+    const entregablesOk = entregablesResumen.total ? entregablesResumen.progreso / 100 : 0;
     const progreso = media(actividades, 'progreso') * 0.4
-        + media(entregables, 'progreso') * 0.3
+        + entregablesOk * 0.3
         + procesosOk * 0.2
         + hitosOk * 0.1;
     return Math.min(100, Math.max(0, Math.round(progreso * 100)));
@@ -75,9 +116,7 @@ function progresoProyecto(p) {
 
 /** Avance de entregables, usado por el informe y las tarjetas. */
 function valorEntregado(p) {
-    const entregables = (p && p.elementosGantt || []).filter(e => e && e.tipo === 'entregable');
-    if (!entregables.length) return 0;
-    return Math.round(entregables.reduce((s, e) => s + (Number(e.progreso) || 0), 0) / entregables.length);
+    return resumenEntregablesProyecto(p).progreso;
 }
 
 function nivelRiesgoCartera(r) {
@@ -153,8 +192,7 @@ function resumirCartera(proyectos, opciones) {
         resultado.valor += convertirEnCartera(Number(p && p.precioVenta) || 0, (p && p.monedaVenta) || (p && p.monedaBase) || moneda, moneda, opts.tasas);
         resultado.beneficio += beneficioProyectoEnCartera(p, moneda, opts.tasas);
         resultado.riesgos += (p && p.riesgos || []).length;
-        const entregables = (p && p.elementosGantt || []).filter(e => e && e.tipo === 'entregable');
-        resultado.entregablesAceptados += entregables.filter(e => (Number(e.progreso) || 0) >= 100).length;
+        resultado.entregablesAceptados += resumenEntregablesProyecto(p).completados;
         resultado.proyectos.push({
             id: p && p.id,
             nombre: (p && p.nombre) || 'Sin nombre',
@@ -178,6 +216,9 @@ if (typeof window !== 'undefined') {
     window.tasasCartera = tasasCartera;
     window.convertirEnCartera = convertirEnCartera;
     window.monedaCartera = monedaCartera;
+    window.progresoDeEntregableEstado = progresoDeEntregableEstado;
+    window.entregablesDeProyecto = entregablesDeProyecto;
+    window.resumenEntregablesProyecto = resumenEntregablesProyecto;
     window.progresoProyecto = progresoProyecto;
     window.valorEntregado = valorEntregado;
     window.nivelRiesgoCartera = nivelRiesgoCartera;

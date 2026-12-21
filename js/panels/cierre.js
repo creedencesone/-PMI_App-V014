@@ -18,8 +18,10 @@ function evaluarChecklistCierre(p) {
     const proyecto = p || {};
     const procesos = proyecto.procesos || [];
     const procesosCompletados = procesos.filter(x => x && x.completado).length;
-    const entregables = (proyecto.elementosGantt || []).filter(e => e && e.tipo === 'entregable');
-    const entregablesAceptados = entregables.filter(e => (Number(e.progreso) || 0) >= 100).length;
+    const entregables = typeof entregablesDeProyecto === 'function'
+        ? entregablesDeProyecto(p)
+        : (proyecto.elementosGantt || []).filter(e => e && e.tipo === 'entregable');
+    const entregablesAceptados = entregables.filter(e => e.completado || (Number(e.progreso) || 0) >= 100).length;
     const riesgosAbiertos = (proyecto.riesgos || []).filter(r => {
         const estado = String((r && r.estado) || 'abierto').toLowerCase();
         return !['cerrado', 'cerrada', 'mitigado', 'mitigada', 'aceptado', 'aceptada'].includes(estado);
@@ -41,7 +43,7 @@ function evaluarChecklistCierre(p) {
         },
         {
             clave: 'entregables', etiqueta: 'Entregables aceptados',
-            ok: entregables.every(e => (Number(e.progreso) || 0) >= 100),
+            ok: entregables.every(e => e.completado || (Number(e.progreso) || 0) >= 100),
             detalle: entregables.length ? `${entregablesAceptados} de ${entregables.length}` : 'Sin entregables registrados'
         },
         {
