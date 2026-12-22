@@ -118,9 +118,13 @@
         /* Marca vectorial coherente (antes logotipos WIP) */
         .logo img.logo-light { display: none; }
         .logo { display:flex; align-items:center; gap:10px; }
-        .brand-mark { flex:none; box-shadow:0 4px 12px -2px rgba(0,122,255,.35); }
-        .brand-word { font:600 16px/1 'Inter',system-ui,sans-serif; letter-spacing:-.4px; color:var(--text-primary,#fff); white-space:nowrap; }
-        .brand-word strong { font-weight:700; }
+        /* Logo de la app según el tema: noche = WIP_LOGO_TRANSPARENT, día = WIP_LOGO_02 */
+        .brand-logo { height: 34px; width: auto; max-width: 100%; display: block; }
+        .brand-logo--dia { display: none; }
+        [data-theme="light"] .brand-logo--noche,
+        body.light-mode .brand-logo--noche { display: none; }
+        [data-theme="light"] .brand-logo--dia,
+        body.light-mode .brand-logo--dia { display: block; }
         .page-title h1 { opacity:1; }
 
         .logo h1 {
@@ -1587,12 +1591,8 @@
     ============================================ -->
     <div class="sidebar" role="navigation" aria-label="Navegación principal">
         <div class="logo">
-            <svg class="brand-mark" width="34" height="34" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="PMI Mind">
-                <defs><linearGradient id="brandGradDash" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse"><stop stop-color="#007AFF"/><stop offset="1" stop-color="#7C3AED"/></linearGradient></defs>
-                <rect x="2" y="2" width="36" height="36" rx="11" fill="url(#brandGradDash)"/>
-                <path d="M12 27V13l8 9 8-9v14" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            <span class="brand-word">PMI <strong>Mind</strong></span>
+            <img class="brand-logo brand-logo--noche" src="LogosWIP/WIP_LOGO_TRANSPARENT.png" alt="WIP · Smart Project Management">
+            <img class="brand-logo brand-logo--dia" src="LogosWIP/WIP_LOGO_02.png" alt="WIP · Smart Project Management">
         </div>
 
         <!-- Usuario -->
