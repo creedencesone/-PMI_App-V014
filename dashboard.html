@@ -119,12 +119,12 @@
         .logo img.logo-light { display: none; }
         .logo { display:flex; align-items:center; gap:10px; }
         /* Logo de la app según el tema: noche = WIP_LOGO_TRANSPARENT, día = WIP_LOGO_02 */
-        .brand-logo { height: 34px; width: auto; max-width: 100%; display: block; }
-        .brand-logo--dia { display: none; }
-        [data-theme="light"] .brand-logo--noche,
-        body.light-mode .brand-logo--noche { display: none; }
-        [data-theme="light"] .brand-logo--dia,
-        body.light-mode .brand-logo--dia { display: block; }
+        .logo img.brand-logo { height: 34px; width: auto; max-width: 100%; margin: 0; aspect-ratio: auto; display: block; }
+        .logo img.brand-logo--dia { display: none; }
+        [data-theme="light"] .logo img.brand-logo--noche,
+        body.light-mode .logo img.brand-logo--noche { display: none; }
+        [data-theme="light"] .logo img.brand-logo--dia,
+        body.light-mode .logo img.brand-logo--dia { display: block; }
         .page-title h1 { opacity:1; }
 
         .logo h1 {

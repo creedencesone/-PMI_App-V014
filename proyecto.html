@@ -41,12 +41,12 @@
   /* Marca PMI Mind — sustituye al logotipo WIP */
   .logo { display:flex; align-items:center; gap:10px; }
   /* Logo de la app según el tema: noche = WIP_LOGO_TRANSPARENT, día = WIP_LOGO_02 */
-  .brand-logo { height: 34px; width: auto; max-width: 100%; display: block; }
-  .brand-logo--dia { display: none; }
-  [data-theme="light"] .brand-logo--noche,
-  body.light-mode .brand-logo--noche { display: none; }
-  [data-theme="light"] .brand-logo--dia,
-  body.light-mode .brand-logo--dia { display: block; }
+  .logo img.brand-logo { height: 34px; width: auto; max-width: 100%; margin: 0; aspect-ratio: auto; display: block; }
+  .logo img.brand-logo--dia { display: none; }
+  [data-theme="light"] .logo img.brand-logo--noche,
+  body.light-mode .logo img.brand-logo--noche { display: none; }
+  [data-theme="light"] .logo img.brand-logo--dia,
+  body.light-mode .logo img.brand-logo--dia { display: block; }
   /* H1 jerárquico y legible (antes h2 al 40% de opacidad) */
   .project-title h1 { opacity:1; font-size: 28px; font-weight:700; letter-spacing:-.6px; margin:0; line-height:1.2; color:var(--text-primary,#111827); }
   /* Motion: estado inicial invisible para stagger/scroll-reveal */
