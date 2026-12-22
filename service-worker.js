@@ -1,4 +1,4 @@
-const CACHE = 'pmi-mind-v66';
+const CACHE = 'pmi-mind-v67';
 const PRECACHE_URLS = [
     // BEGIN GENERATED PRECACHE
     '/',
@@ -90,7 +90,7 @@ const PRECACHE_URLS = [
     '/LogosWIP/WIP_LOGO_TRANSPARENT.png',
     '/manifest.json',
     '/proyecto.html',
-    '/styles.css?v=20261222e',
+    '/styles.css?v=20261222f',
     // END GENERATED PRECACHE
 ];
 
