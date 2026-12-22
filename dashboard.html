@@ -18,7 +18,7 @@
     <script src="js/vendor/pbkdf2.js?v=20261121l"></script>
     <script src="auth.js?v=20261222d"></script>
     <script src="js/config.js?v=20261121l"></script>
-    <script src="js/services/DataService.js?v=20261121l"></script>
+    <script src="js/services/DataService.js?v=20261222f"></script>
     <script src="js/core/audit.js?v=20261121l"></script>
     <script src="js/panels/cierre.js?v=20261221a"></script>
     <script src="js/core/permisos.js?v=20261121l"></script>
@@ -2937,7 +2937,11 @@
                             merged.push(apiP);
                         }
                     });
-                    todosLosProyectos = merged;
+                    // Mismo proyecto con ids distintos (copias locales/servidor): se
+                    // conserva la copia más completa para no duplicar en la cartera.
+                    todosLosProyectos = (typeof DataService.deduplicarProyectos === 'function')
+                        ? DataService.deduplicarProyectos(merged)
+                        : merged;
                     guardarProyectosStorage(todosLosProyectos);
                     if (typeof DataService !== 'undefined' && typeof DataService.pruneDeletedProjects === 'function') {
                         DataService.pruneDeletedProjects(apiProjects.map(apiP => String(apiP.id)));
@@ -4156,16 +4160,6 @@
                 if (localOnly.length > 0) {
                     banner.style.display = 'block';
                     text.textContent = ' ' + localOnly.length + ' proyecto(s) pendiente(s) de subir al servidor';
-                    // Auto-sync de proyectos legacy (IDs numéricos aún no subidos)
-                    if (!window._autoSyncLegacyIntentado) {
-                        window._autoSyncLegacyIntentado = true;
-                        try {
-                            await DataService.syncAllProjects(localOnly);
-                            await cargarProyectos();
-                        } catch (e) {
-                            console.warn(' Auto-sync legacy falló:', e.message);
-                        }
-                    }
                 } else {
                     banner.style.display = 'none';
                 }

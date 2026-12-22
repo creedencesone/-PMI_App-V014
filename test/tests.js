@@ -1899,3 +1899,78 @@ QUnit.test('una sesión de UI caducada conserva el token para restaurarla desde 
     assert.false(almacen.has('pmi_sesion_v3'), 'la sesión de la UI caduca a las 8 h');
     assert.strictEqual(almacen.get('pmi_api_token'), 'token-supabase-vivo', 'el token se conserva para que el login restaure la sesión');
 });
+
+// ============================================================
+// Sincronización de proyectos (sin duplicados)
+// ============================================================
+
+function contextoDataService() {
+    const fs = process.getBuiltinModule('fs');
+    const path = process.getBuiltinModule('path');
+    const vm = process.getBuiltinModule('vm');
+    const almacen = new Map();
+    const contexto = {
+        console: { log() {}, warn() {}, error() {} },
+        localStorage: {
+            getItem: k => almacen.has(k) ? almacen.get(k) : null,
+            setItem: (k, v) => almacen.set(k, String(v)),
+            removeItem: k => almacen.delete(k)
+        },
+        setTimeout: () => 0
+    };
+    contexto.window = contexto;
+    const ctx = vm.createContext(contexto);
+    vm.runInContext(fs.readFileSync(path.join(process.cwd(), 'js/services/DataService.js'), 'utf8'), ctx, { filename: 'DataService.js' });
+    return { vm, ctx, almacen };
+}
+
+QUnit.test('deduplicarProyectos colapsa copias con ids distintos y conserva la más completa', assert => {
+    const { vm, ctx } = contextoDataService();
+    const r = JSON.parse(vm.runInContext(`(() => {
+        const base = { nombre: 'Obra X', fechaInicio: '2026-01-01', precioVenta: 100, cliente: { nombre: 'ACME' } };
+        const lista = [
+            { ...base, id: 'a', entregables: [] },
+            { ...base, id: 'b', entregables: [{}, {}, {}] },
+            { nombre: 'Obra Y', id: 'c' }
+        ];
+        const dedup = DataService.deduplicarProyectos(lista);
+        return JSON.stringify({
+            total: dedup.length,
+            ids: dedup.map(p => p.id),
+            claveIgual: DataService._claveIdentidadProyecto({ ...base, id: 'x' }) === DataService._claveIdentidadProyecto(lista[0]),
+            claveDistinta: DataService._claveIdentidadProyecto({ ...base, precioVenta: 200 }) !== DataService._claveIdentidadProyecto(lista[0])
+        });
+    })()`, ctx));
+    assert.strictEqual(r.total, 2, 'colapsa las copias del mismo proyecto');
+    assert.deepEqual(r.ids, ['b', 'c'], 'conserva la copia más completa');
+    assert.true(r.claveIgual, 'la identidad ignora el id');
+    assert.true(r.claveDistinta, 'un precio distinto es otro proyecto');
+});
+
+QUnit.test('syncAllProjects remapea al proyecto existente en vez de crear otro', assert => {
+    const { vm, ctx } = contextoDataService();
+    const promesa = vm.runInContext(`(async () => {
+        const servidor = { nombre: 'Obra X', fechaInicio: '2026-01-01', precioVenta: 100, cliente: { nombre: 'ACME' } };
+        let creados = 0;
+        let actualizados = 0;
+        DataService.getToken = () => 'token';
+        DataService.listProjects = async () => ({ projects: [{ id: 'srv-1', name: 'Obra X', data: servidor }] });
+        DataService.updateProject = async () => { actualizados++; throw new Error('404 Project not found'); };
+        DataService.createProject = async () => { creados++; return { project: { id: 'nuevo' } }; };
+        const local = { id: 'local-1', ...servidor };
+        localStorage.setItem('pmi_proyectos', JSON.stringify([local]));
+        return DataService.syncAllProjects([local]).then(results => JSON.stringify({
+            creados, actualizados, idLocal: local.id,
+            estado: results[0] && results[0].status,
+            guardado: JSON.parse(localStorage.getItem('pmi_proyectos'))[0].id
+        }));
+    })()`, ctx);
+    return Promise.resolve(promesa).then(texto => {
+        const r = JSON.parse(texto);
+        assert.strictEqual(r.creados, 0, 'no crea una fila nueva');
+        assert.strictEqual(r.actualizados, 0, 'no sobrescribe la copia del servidor');
+        assert.strictEqual(r.idLocal, 'srv-1', 'remapea el id local al del servidor');
+        assert.strictEqual(r.estado, 'remapped');
+        assert.strictEqual(r.guardado, 'srv-1', 'persiste el id remapeado');
+    });
+});

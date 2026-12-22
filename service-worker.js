@@ -1,4 +1,4 @@
-const CACHE = 'pmi-mind-v63';
+const CACHE = 'pmi-mind-v64';
 const PRECACHE_URLS = [
     // BEGIN GENERATED PRECACHE
     '/',
@@ -72,7 +72,7 @@ const PRECACHE_URLS = [
     '/js/panels/scrum.js?v=20261121l',
     '/js/panels/stakeholders.js?v=20261121l',
     '/js/panels/venta-cashflow.js?v=20261121l',
-    '/js/services/DataService.js?v=20261121l',
+    '/js/services/DataService.js?v=20261222f',
     '/js/services/LocalAIService.js?v=20261121l',
     '/js/services/supabaseClient.bundle.js',
     '/js/utils.js?v=20261121l',

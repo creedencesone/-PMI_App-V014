@@ -295,6 +295,43 @@ const DataService = {
         return cur;
     },
 
+    /**
+     * Clave de identidad de un proyecto (nombre, fecha de inicio, precio y
+     * cliente). Sirve para reconocer la misma obra aunque su id local y el
+     * del servidor no coincidan, y no volver a subirla como si fuera nueva.
+     */
+    _claveIdentidadProyecto(p) {
+        if (!p) return '';
+        const cliente = p.cliente && typeof p.cliente === 'object' ? (p.cliente.nombre || '') : (p.cliente || '');
+        const norm = v => String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
+        return [norm(p.nombre), norm(p.fechaInicio), norm(p.precioVenta), norm(cliente)].join('|');
+    },
+
+    /** Puntuación de riqueza de un proyecto (para quedarse con la copia más completa). */
+    puntuacionProyecto(p) {
+        if (!p) return 0;
+        const n = clave => Array.isArray(p[clave]) ? p[clave].length : 0;
+        return n('entregables') * 1000 + n('elementosGantt') + n('requisitos') * 10 +
+            n('hitosFinancieros') * 10 + (Number(p.precioVenta) > 0 ? 50 : 0) + Object.keys(p).length;
+    },
+
+    /** Elimina de una lista las copias del mismo proyecto, conservando la más completa. */
+    deduplicarProyectos(lista) {
+        const mejores = new Map();
+        (lista || []).forEach(p => {
+            if (!p) return;
+            const clave = this._claveIdentidadProyecto(p);
+            if (!clave) return;
+            const previo = mejores.get(clave);
+            if (!previo || this.puntuacionProyecto(p) > this.puntuacionProyecto(previo)) mejores.set(clave, p);
+        });
+        return (lista || []).filter(p => {
+            if (!p) return false;
+            const clave = this._claveIdentidadProyecto(p);
+            return !clave || mejores.get(clave) === p;
+        });
+    },
+
     // --------------------------------------------------
     // Helpers internos (Supabase)
     // --------------------------------------------------
@@ -1136,8 +1173,40 @@ const DataService = {
         this._syncInProgress = true;
         try {
         const results = [];
+        // Identidad de los proyectos ya presentes en el servidor: si una copia
+        // local es el mismo proyecto con otro id, se remapea en vez de crear otro.
+        const porIdentidad = new Map();
+        try {
+            const existentes = await this.listProjects();
+            (existentes.projects || []).forEach(r => {
+                const clave = this._claveIdentidadProyecto({ ...(r.data || {}), nombre: (r.data || {}).nombre || r.name });
+                if (clave && !porIdentidad.has(clave)) porIdentidad.set(clave, String(r.id));
+            });
+        } catch { /* sin lista del servidor se mantiene el comportamiento anterior */ }
+        const remapearLocal = (p, oldId, nuevoId) => {
+            p.id = nuevoId;
+            this._recordRemap(oldId, nuevoId);
+            const allProyectos = JSON.parse(localStorage.getItem(this.STORAGE_KEY) || '[]');
+            const idx = allProyectos.findIndex(pr => String(pr.id) === String(oldId));
+            if (idx >= 0) {
+                allProyectos[idx].id = nuevoId;
+                this._safeSetItem(this.STORAGE_KEY, JSON.stringify(allProyectos));
+            }
+            const sel = localStorage.getItem('proyectoSeleccionado');
+            if (sel && String(sel) === String(oldId)) localStorage.setItem('proyectoSeleccionado', nuevoId);
+            if (window.proyecto && String(window.proyecto.id) === String(oldId)) window.proyecto.id = nuevoId;
+        };
         for (const p of projects) {
             try {
+                const clave = this._claveIdentidadProyecto(p);
+                const gemelo = clave ? porIdentidad.get(clave) : null;
+                if (gemelo && String(gemelo) !== String(p.id)) {
+                    const oldId = p.id;
+                    remapearLocal(p, oldId, gemelo);
+                    this._dequeue(String(oldId));
+                    results.push({ id: gemelo, oldId, status: 'remapped' });
+                    continue;
+                }
                 await this.updateProject(p.id, {
                     name: p.nombre,
                     description: p.descripcion || '',
@@ -1148,8 +1217,17 @@ const DataService = {
             } catch (e) {
                 if (this._isMissingProjectError(e) || e.message.includes('403')) {
                     try {
+                        const creadoExistente = porIdentidad.get(this._claveIdentidadProyecto(p));
+                        if (creadoExistente) {
+                            const oldId = p.id;
+                            remapearLocal(p, oldId, creadoExistente);
+                            this._dequeue(String(oldId));
+                            results.push({ id: creadoExistente, oldId, status: 'remapped' });
+                            continue;
+                        }
                         const created = await this.createProject({ name: p.nombre, description: p.descripcion || '', data: p });
                         if (created && created.project && created.project.id) {
+                            porIdentidad.set(this._claveIdentidadProyecto(p), String(created.project.id));
                             const oldId = p.id;
                             p.id = created.project.id;
                             this._recordRemap(oldId, created.project.id);
