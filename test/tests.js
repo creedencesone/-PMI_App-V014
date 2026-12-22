@@ -1714,39 +1714,6 @@ QUnit.test('siguienteCodigoEntregable ignora códigos ajenos y calcula el siguie
     assert.strictEqual(siguienteCodigoEntregable([{ codigo: 'MAN-009' }, { codigo: 'ent-007' }, { codigo: '' }]), 'ENT-008');
 });
 
-QUnit.test('renderEntMatriz agrupa por EDT del cronograma y columnas por hito', assert => {
-    const anteriorGet = document.getElementById;
-    const anteriorProyecto = window.proyecto;
-    const tabla = { innerHTML: '' };
-    document.getElementById = id => (id === 'entMatrizTabla' ? tabla : null);
-    try {
-        const datos = [
-            { id: 1, codigo: 'ENT-001', nombre: 'A', hito: 'H1', estado: 'pendiente' },
-            { id: 2, codigo: 'ENT-002', nombre: 'B', hito: 'H1', estado: 'entregado' },
-            { id: 3, codigo: 'ENT-003', nombre: 'C', hito: '', estado: 'pendiente' }
-        ];
-        window.proyecto = {
-            entregables: datos,
-            elementosGantt: [
-                { id: 10, tipo: 'edt', codigo: '1', nombre: 'Fase 1' },
-                { id: 11, tipo: 'hito', codigo: 'H1', nombre: 'Anticipo', dependeDe: 10 },
-                { id: 12, tipo: 'hito', codigo: 'H2', nombre: 'SDD', dependeDe: 10 }
-            ]
-        };
-        renderEntMatriz(datos);
-        assert.true(tabla.innerHTML.includes('<th scope="col" class="ent-matriz-col-fila">EDT</th>'), 'la primera columna es EDT');
-        assert.true(tabla.innerHTML.includes('<span class="ent-matriz-hito-cod">H1</span>'), 'columna por hito con código');
-        assert.true(tabla.innerHTML.includes('<th scope="row" class="ent-matriz-fila">Fase 1</th>'), 'la fila muestra el EDT');
-        assert.true(tabla.innerHTML.includes('<th scope="row" class="ent-matriz-fila">Común (todos)</th>'), 'los entregables sin EDT van a «Común (todos)»');
-        assert.false(tabla.innerHTML.includes('onclick='), 'sin filtros: la matriz no tiene clic');
-        assert.true(tabla.innerHTML.includes('class="ent-matriz-celda ent-matriz-celda--vacia"'), 'celdas vacías muestran ·');
-        assert.true(tabla.innerHTML.includes('<td class="ent-matriz-total">3</td>'), 'total de la fila Común (todos)');
-    } finally {
-        document.getElementById = anteriorGet;
-        if (anteriorProyecto === undefined) delete window.proyecto; else window.proyecto = anteriorProyecto;
-    }
-});
-
 QUnit.test('entClaveHito unifica id, código y nombre del hito del cronograma', assert => {
     const anteriorProyecto = window.proyecto;
     try {
@@ -1765,58 +1732,6 @@ QUnit.test('entClaveHito unifica id, código y nombre del hito del cronograma', 
         assert.strictEqual(entClaveHito('hito ajeno'), 'hito ajeno');
         assert.strictEqual(entClaveHito(''), '');
     } finally {
-        if (anteriorProyecto === undefined) delete window.proyecto; else window.proyecto = anteriorProyecto;
-    }
-});
-
-QUnit.test('entEdtFila resuelve el EDT padre de la jerarquía del hito', assert => {
-    const anteriorProyecto = window.proyecto;
-    try {
-        window.proyecto = {
-            entregables: [],
-            elementosGantt: [
-                { id: 10, tipo: 'edt', codigo: '1', nombre: 'Fase 1' },
-                { id: 11, tipo: 'hito', codigo: 'H1', nombre: 'Anticipo', dependeDe: 10 }
-            ]
-        };
-        assert.strictEqual(entEdtFila({ hito: 'H1' }).clave, '10', 'el EDT padre del hito');
-        assert.strictEqual(entEdtFila({ hito: 'H1' }).etiqueta, 'Fase 1');
-        assert.strictEqual(entEdtFila({ hito: 'desconocido' }).etiqueta, 'Común (todos)', 'hito desconocido');
-        assert.strictEqual(entEdtFila({}).etiqueta, 'Común (todos)', 'sin hito');
-    } finally {
-        if (anteriorProyecto === undefined) delete window.proyecto; else window.proyecto = anteriorProyecto;
-    }
-});
-
-QUnit.test('renderEntAvance muestra el porcentaje global y el detalle por hito', assert => {
-    const anteriorGet = document.getElementById;
-    const anteriorProyecto = window.proyecto;
-    const cont = { innerHTML: '' };
-    document.getElementById = id => (id === 'entAvance' ? cont : null);
-    try {
-        window.proyecto = {
-            entregables: [
-                { id: 1, nombre: 'A', hito: 'H1', estado: 'entregado' },
-                { id: 2, nombre: 'B', hito: 'H1', estado: 'pendiente' },
-                { id: 3, nombre: 'C', hito: 'H2', estado: 'pendiente' }
-            ],
-            elementosGantt: [
-                { id: 10, tipo: 'hito', codigo: 'H1', nombre: 'Anticipo' },
-                { id: 11, tipo: 'hito', codigo: 'H2', nombre: 'SDD' }
-            ]
-        };
-        renderEntAvance(window.proyecto.entregables);
-        assert.true(cont.innerHTML.includes('Avance por hito'), 'título');
-        assert.true(cont.innerHTML.includes('Cerrados = Aprobado + Entregado a INDRA'), 'nota');
-        assert.true(cont.innerHTML.includes('33%'), 'porcentaje global');
-        assert.true(cont.innerHTML.includes('1 cerrados · 0 en curso · 2 pendientes'), 'resumen de estados');
-        assert.true(cont.innerHTML.includes('sobre 3 entregables aplicables'), 'total aplicable');
-        assert.true(cont.innerHTML.includes('ent-avance-bar-cerrado'), 'barra con segmento de cerrados');
-        assert.true(cont.innerHTML.includes('ent-avance-leyenda-cerrado'), 'leyenda con cierre');
-        assert.true(cont.innerHTML.includes('En curso'), 'leyenda en curso');
-        assert.true(cont.innerHTML.includes('Pendientes'), 'leyenda pendientes');
-    } finally {
-        document.getElementById = anteriorGet;
         if (anteriorProyecto === undefined) delete window.proyecto; else window.proyecto = anteriorProyecto;
     }
 });

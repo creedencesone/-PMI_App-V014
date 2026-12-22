@@ -264,9 +264,7 @@ function entOpcionesEstadoHtml(seleccionado) {
 }
 
 // ============================================================
-// Matriz EDT × hito (filas = EDT del cronograma, columnas = hitos)
-// Las filas son los EDT del cronograma (en su orden); los entregables
-// sin EDT (hito sin EDT en la jerarquía) van a «Común (todos)».
+// Resolución de hitos del cronograma (id, código o nombre)
 // ============================================================
 
 /** Mapa de elementos del cronograma (planificación o en ejecución) por id. */
@@ -288,90 +286,6 @@ function entIdDeHito(hito) {
     return '';
 }
 
-/** EDT (elemento tipo 'edt') más cercano por la jerarquía dependeDe de un hito. */
-function entEdtDeHito(hito) {
-    const id = entIdDeHito(hito);
-    if (!id) return null;
-    const m = entMapElementosCronograma();
-    const visitar = (id, vistos) => {
-        if (!id || vistos.has(id)) return null;
-        vistos.add(id);
-        const e = m.get(id);
-        if (!e) return null;
-        if (e.tipo === 'edt') return e;
-        const dep = e.dependeDe;
-        if (dep == null) return null;
-        const padres = Array.isArray(dep) ? dep : [dep];
-        for (const p of padres) { const r = visitar(String(p), vistos); if (r) return r; }
-        return null;
-    };
-    return visitar(id, new Set());
-}
-
-/** Fila de la matriz de un entregable: su EDT (o «Común (todos)» si no hay). */
-function entEdtFila(e) {
-    if (!entTexto(e.hito)) return { clave: null, etiqueta: 'Común (todos)' };
-    const edt = entEdtDeHito(e.hito);
-    if (!edt) return { clave: null, etiqueta: 'Común (todos)' };
-    return { clave: String(edt.id), etiqueta: entTexto(edt.nombre) || entTexto(edt.codigo) || `EDT ${String(edt.id)}` };
-}
-
-/** Filas de la matriz: un por EDT del cronograma (en su orden). */
-function entFilasMatriz() {
-    const filas = [];
-    const vistos = new Set();
-    entElementosEjecucion().forEach(e => {
-        if (!e || e.tipo !== 'edt') return;
-        const clave = String(e.id);
-        if (vistos.has(clave)) return;
-        vistos.add(clave);
-        filas.push({ clave, etiqueta: entTexto(e.nombre) || entTexto(e.codigo) || clave });
-    });
-    return filas;
-}
-
-/** Columnas de la matriz: hitos del cronograma (con su nombre) más los hitos que tengan entregables. */
-function entColumnasMatriz(lista) {
-    const columnas = [];
-    const vistos = new Set();
-    const elementos = entMapElementosCronograma();
-    entElementosEjecucion().forEach(e => {
-        if (!e || e.tipo !== 'hito') return;
-        const id = String(e.id);
-        if (vistos.has(id)) return;
-        vistos.add(id);
-        columnas.push({ id, codigo: entTexto(e.codigo), nombre: entTexto(e.nombre) || entTexto(e.codigo) || id });
-    });
-    (lista || []).forEach(e => {
-        const h = entClaveHito(e.hito);
-        if (!h || vistos.has(h)) return;
-        vistos.add(h);
-        const el = elementos.get(h);
-        columnas.push({ id: h, codigo: el ? entTexto(el.codigo) : '', nombre: el ? (entTexto(el.nombre) || h) : h });
-    });
-    return columnas;
-}
-
-/** Conteo de entregables de una fila (EDT) y columna (hito). */
-function entConteoMatriz(lista, clave, idHito) {
-    return lista.filter(e => {
-        if (entEdtFila(e).clave !== clave) return false;
-        if (idHito === 'Sin hito') return !entTexto(e.hito);
-        return entClaveHito(e.hito) === idHito;
-    }).length;
-}
-
-// Paleta de sombreado de las celdas de la matriz (grados de claro a oscuro).
-const ENT_MATIZRA_PALETA = ['#F1F5F9', '#E2E8F0', '#CBD5E1', '#94A3B8', '#64748B', '#475569', '#1E293B'];
-
-/** Sombra (fondo y color de texto) según el conteo relativo al máximo. */
-function entSombraMatriz(n, maximo) {
-    if (!maximo) return { fondo: 'transparent', texto: 'var(--text-muted, #9CA3AF)' };
-    const proporcion = Math.min(1, Math.max(0, n / maximo));
-    const idx = Math.max(0, Math.min(ENT_MATIZRA_PALETA.length - 1, Math.round(proporcion * ENT_MATIZRA_PALETA.length)));
-    return { fondo: ENT_MATIZRA_PALETA[idx], texto: idx >= ENT_MATIZRA_PALETA.length - 2 ? '#FFFFFF' : '#1E293B' };
-}
-
 // ---------- Render ----------
 
 function renderEntKpis(lista) {
@@ -385,114 +299,11 @@ function renderEntKpis(lista) {
     set('entKpiAvance', avance + '%');
 }
 
-function renderEntMatriz(lista) {
-    const tabla = document.getElementById('entMatrizTabla');
-    if (!tabla) return;
-    if (!lista || !lista.length) {
-        tabla.innerHTML = '<tbody><tr><td class="u-text-center">Sin entregables que mostrar.</td></tr></tbody>';
-        return;
-    }
-    // Columnas: hitos del cronograma y «Sin hito» si hay entregables sin hito.
-    const columnas = entColumnasMatriz(lista);
-    if (lista.some(e => !entTexto(e.hito))) columnas.push({ id: 'Sin hito', nombre: 'Sin hito' });
-    // Filas: EDTs del cronograma y «Común (todos)» si hay entregables sin EDT.
-    const filas = entFilasMatriz();
-    if (lista.some(e => !entEdtFila(e).clave) && !filas.some(f => f.clave === null)) {
-        filas.push({ clave: null, etiqueta: 'Común (todos)' });
-    }
-    // Celdas y máximo de conteo (para el sombreado).
-    let maximo = 0;
-    const celdas = [];
-    filas.forEach(f => {
-        const filaConteos = [];
-        columnas.forEach(c => { filaConteos.push(entConteoMatriz(lista, f.clave, c.id)); });
-        celdas.push(filaConteos);
-    });
-    celdas.forEach(fila => fila.forEach(n => { if (n > maximo) maximo = n; }));
-    // Totales por fila y por columna.
-    const totalFila = filas.map(f => lista.filter(e => entEdtFila(e).clave === f.clave).length);
-    const totalCol = columnas.map((c, i) => celdas.reduce((s, fila) => s + fila[i], 0));
-    const totalGeneral = lista.length;
-
-    let html = '<thead><tr><th scope="col" class="ent-matriz-col-fila">EDT</th>';
-    columnas.forEach(c => {
-        html += `<th scope="col" class="ent-matriz-col-hito" data-hito="${entEsc(c.id)}" title="${entEsc(c.codigo || c.id)} · ${entEsc(c.nombre)}"><span class="ent-matriz-hito-cod">${entEsc(c.codigo || c.id)}</span><span class="ent-matriz-hito-nom">${entEsc(c.nombre)}</span></th>`;
-    });
-    html += '<th scope="col" class="ent-matriz-col-total">Total</th></tr></thead><tbody>';
-    filas.forEach((f, fi) => {
-        html += `<tr><th scope="row" class="ent-matriz-fila">${entEsc(f.etiqueta)}</th>`;
-        celdas[fi].forEach((n, ci) => {
-            const c = columnas[ci];
-            if (!n) {
-                html += `<td class="ent-matriz-celda ent-matriz-celda--vacia" data-hito="${entEsc(c.id)}" title="${entEsc(f.etiqueta)} · ${entEsc(c.id)}: 0">·</td>`;
-            } else {
-                const s = entSombraMatriz(n, maximo);
-                html += `<td class="ent-matriz-celda" style="background:${s.fondo};color:${s.texto}" data-hito="${entEsc(c.id)}" title="${entEsc(f.etiqueta)} · ${entEsc(c.id)}: ${n}">${n}</td>`;
-            }
-        });
-        html += `<td class="ent-matriz-total">${totalFila[fi]}</td></tr>`;
-    });
-    html += '<tr><th scope="row" class="ent-matriz-fila">Total</th>';
-    totalCol.forEach((t, i) => {
-        html += `<td class="ent-matriz-celda ent-matriz-celda--total">${t}</td>`;
-    });
-    html += `<td class="ent-matriz-total">${totalGeneral}</td></tr>`;
-    html += '</tbody>';
-    tabla.innerHTML = html;
-}
-
-/** Tarjeta «Avance por hito»: porcentaje global y detalle por hito con barras. */
-function renderEntAvance(lista) {
-    const cont = document.getElementById('entAvance');
-    if (!cont) return;
-    const total = lista ? lista.length : 0;
-    const cerrados = (lista || []).filter(esEntregableEntregado).length;
-    const enCurso = (lista || []).filter(e => entGrupo((e && e.estado) || 'pendiente') === 'curso').length;
-    const pendientes = total - cerrados - enCurso;
-    const pct = total ? Math.round((cerrados / total) * 100) : 0;
-    // Columnas de hito (mismas que en la matriz).
-    const columnas = entColumnasMatriz(lista);
-    if (lista && lista.some(e => !entTexto(e.hito))) columnas.push({ id: 'Sin hito', nombre: 'Sin hito' });
-    let html = '<div class="ent-avance-titulo">Avance por hito</div>';
-    html += '<div class="ent-avance-nota">Cerrados = Aprobado + Entregado a INDRA</div>';
-    html += `<div class="ent-avance-resumen"><span class="ent-avance-pct">${pct}%</span><span class="ent-avance-resumen-text">${cerrados} cerrados · ${enCurso} en curso · ${pendientes} pendientes</span></div>`;
-    html += `<div class="ent-avance-total">sobre ${total} entregable${total === 1 ? '' : 's'} aplicables</div>`;
-    html += '<ul class="ent-avance-list">';
-    columnas.forEach(c => {
-        const del = (lista || []).filter(e => (c.id === 'Sin hito' ? !entTexto(e.hito) : entClaveHito(e.hito) === c.id));
-        const cerr = del.filter(esEntregableEntregado).length;
-        const cur = del.filter(e => entGrupo((e && e.estado) || 'pendiente') === 'curso').length;
-        const totalH = del.length;
-        const fracc = totalH ? cerr / totalH : 0;
-        const fraccCur = totalH ? cur / totalH : 0;
-        const fraccPen = totalH ? (totalH - cerr - cur) / totalH : 0;
-        const p = totalH ? Math.round((cerr / totalH) * 100) : 0;
-        html += `<li class="ent-avance-fila">
-            <span class="ent-avance-hito">${entEsc(c.codigo || c.id)} · ${entEsc(c.nombre)}</span>
-            <span class="ent-avance-fila-res">${cerr}/${totalH} · ${p}%</span>
-            <span class="ent-avance-bar" role="img" aria-label="${cerr} cerrados, ${cur} en curso, ${totalH - cerr - cur} pendientes">
-                <span class="ent-avance-bar-cerrado" style="width:${Math.round(fracc * 100)}%"></span>
-                <span class="ent-avance-bar-curso" style="width:${Math.round(fraccCur * 100)}%"></span>
-                <span class="ent-avance-bar-pendiente" style="width:${Math.round(fraccPen * 100)}%"></span>
-            </span>
-        </li>`;
-    });
-    html += '</ul>';
-    html += '<div class="ent-avance-leyenda">';
-    html += '<span class="ent-avance-leyenda-item"><span class="ent-avance-leyenda-sq ent-avance-leyenda-cerrado"></span>Cerrados</span>';
-    html += '<span class="ent-avance-leyenda-item"><span class="ent-avance-leyenda-sq ent-avance-leyenda-en-curso"></span>En curso</span>';
-    html += '<span class="ent-avance-leyenda-item"><span class="ent-avance-leyenda-sq ent-avance-leyenda-pendiente"></span>Pendientes</span>';
-    html += '</div>';
-    cont.innerHTML = html;
-}
-
 function renderizarEntregables() {
     const lista = entLista();
     const editable = puedeEditarEntregables();
 
     renderEntKpis(lista);
-    renderEntMatriz(lista);
-    renderEntAvance(lista);
 
     const tbody = document.getElementById('entregablesBody');
     if (tbody) {
@@ -703,8 +514,6 @@ window.resumenEntregables = resumenEntregables;
 window.entHitosCronograma = entHitosCronograma;
 window.entActividadesEjecucion = entActividadesEjecucion;
 window.entActividadEjecucionLabel = entActividadEjecucionLabel;
-window.renderEntMatriz = renderEntMatriz;
-window.renderEntAvance = renderEntAvance;
 window.renderizarEntregables = renderizarEntregables;
 window.abrirModalEntregable = abrirModalEntregable;
 window.guardarEntregable = guardarEntregable;
