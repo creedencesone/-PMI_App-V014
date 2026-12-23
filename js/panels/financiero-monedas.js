@@ -577,6 +577,22 @@ function guardarTiposCambioCache(fuente) {
     }
 }
 
+/** Monedas que el proyecto usa de verdad: base, venta y las de sus registros. */
+function monedasRelevantesProyecto() {
+    const monedas = new Set(['EUR']);
+    const p = typeof proyecto !== 'undefined' ? proyecto : null;
+    if (!p) return monedas;
+    [p.monedaBase, p.monedaVenta].forEach(m => { if (m) monedas.add(String(m)); });
+    ['equipo', 'materiales', 'servicios', 'viajes', 'avales', 'seguros', 'hitosFinancieros', 'costesFinancierosExtra', 'configAranceles', 'tasasAduanerasFijas', 'entregables']
+        .forEach(clave => (Array.isArray(p[clave]) ? p[clave] : []).forEach(x => { if (x && x.moneda) monedas.add(String(x.moneda)); }));
+    (Array.isArray(p.elementosGantt) ? p.elementosGantt : []).forEach(e => {
+        const m = e && e.recursoAsignado && e.recursoAsignado.moneda;
+        if (m) monedas.add(String(m));
+    });
+    if (p.garantia && p.garantia.moneda) monedas.add(String(p.garantia.moneda));
+    return monedas;
+}
+
 function actualizarTiposCambioUI() {
     const container = document.getElementById('tiposCambioContainer');
     if (!container) return;
@@ -590,9 +606,9 @@ function actualizarTiposCambioUI() {
     }
 
     const monedasConRegion = getMonedasConRegion();
-    const rows = entradas.map(([moneda, tasa]) => {
+    const filaTasa = ([moneda, tasa]) => {
         const info = monedasConRegion[moneda] || { region: 'other', nombre: moneda, flag: '' };
-        const changeClass = tasa > 1 ? 'rate-high' : (tasa < 1 ? 'rate-low' : '');
+        const cambio = tasa > 1 ? 'rate-high' : (tasa < 1 ? 'rate-low' : '');
         return `<tr data-moneda="${moneda}" data-region="${info.region}" data-nombre="${info.nombre.toLowerCase()}">
             <td class="moneda-cell">
                 <span class="moneda-flag">${info.flag}</span>
@@ -600,11 +616,17 @@ function actualizarTiposCambioUI() {
                 <span class="moneda-name">${info.nombre}</span>
             </td>
             <td class="tasa-cell">
-                <input type="number" id="tasa_${moneda}" value="${tasa}" step="0.0001" class="tasa-input ${changeClass}" aria-label="Tasa para ${moneda}">
+                <input type="number" id="tasa_${moneda}" value="${tasa}" step="0.0001" class="tasa-input ${cambio}" aria-label="Tasa para ${moneda}">
                 <button class="btn-icon-btn" onclick="guardarTasa('${moneda}')" title="Guardar tasa" aria-label="Guardar tasa para ${moneda}"></button>
+                <button class="btn-icon-btn" onclick="document.getElementById('tasa_${moneda}').value=${Number(tasa)}" title="Descartar cambio" aria-label="Descartar cambio en ${moneda}">↺</button>
             </td>
         </tr>`;
-    }).join('');
+    };
+
+    // Solo las monedas del proyecto a la vista; el resto, plegado.
+    const relevantes = monedasRelevantesProyecto();
+    const principales = entradas.filter(([m]) => relevantes.has(m));
+    const otras = entradas.filter(([m]) => !relevantes.has(m));
     const configuradas = new Set(entradas.map(([m]) => m));
     const sinTasa = Object.keys(typeof MONEDAS !== 'undefined' ? MONEDAS : {}).filter(m => !configuradas.has(m));
 
@@ -612,14 +634,18 @@ function actualizarTiposCambioUI() {
         <table class="data-table tasas-table">
             <thead>
                 <tr>
-                    <th>Moneda</th>
+                    <th>Moneda del proyecto</th>
                     <th>Tasa (1 EUR = ?)</th>
                 </tr>
             </thead>
-            <tbody>${rows}</tbody>
+            <tbody>${principales.map(filaTasa).join('') || '<tr><td colspan="2">Ninguna moneda del proyecto tiene tasa todavía.</td></tr>'}</tbody>
         </table>
+        ${otras.length ? `<details class="tasas-otras">
+            <summary>Otras monedas (${otras.length})</summary>
+            <table class="data-table tasas-table"><tbody>${otras.map(filaTasa).join('')}</tbody></table>
+        </details>` : ''}
         <div class="table-footer">
-            <span>${entradas.length} moneda(s) con tasa</span>
+            <span>${entradas.length} con tasa · ${principales.length} del proyecto</span>
             <span class="fuente-badge">Fuente: ${getFuenteDetalle()}</span>
         </div>
         ${sinTasa.length ? `<div class="tasas-sin-configurar">
@@ -731,6 +757,11 @@ function filtrarMonedas(texto) {
         const nombre = fila.dataset.nombre.toLowerCase();
         fila.style.display = (moneda.includes(busqueda) || nombre.includes(busqueda)) ? '' : 'none';
     });
+    // Al buscar, desplegar el grupo de «otras monedas» si hay coincidencias.
+    const otras = document.querySelector('#tiposCambioContainer details.tasas-otras');
+    if (otras && busqueda) {
+        otras.open = [...otras.querySelectorAll('tbody tr')].some(f => f.style.display !== 'none');
+    }
 }
 
 function filtrarPorRegion(region) {
