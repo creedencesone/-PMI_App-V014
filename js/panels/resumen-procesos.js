@@ -476,8 +476,8 @@ function exportarResumenGastos() {
             mostrarToast(`${p.nombre}: ${p.completado ? 'Completado' : 'Pendiente'}`, 'success');
         }
 
-        function resetearProcesos() {
-            if (confirm(tApp('confirmar_resetear_procesos'))) {
+        async function resetearProcesos() {
+            if ((await confirmarAccion({ mensaje: tApp('confirmar_resetear_procesos'), textoConfirmar: 'Eliminar', tono: 'peligro' }))) {
                 proyecto.procesos = JSON.parse(JSON.stringify(PROCESOS_PMBOK));
                 guardarProyecto();
                 renderizarProcesos();

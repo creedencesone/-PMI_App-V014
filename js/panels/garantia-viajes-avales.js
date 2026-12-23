@@ -465,8 +465,8 @@
             }
         }
         
-        function eliminarViaje(id) {
-            if (confirm(tApp('confirmar_eliminar_viaje'))) {
+        async function eliminarViaje(id) {
+            if ((await confirmarAccion({ mensaje: tApp('confirmar_eliminar_viaje'), textoConfirmar: 'Eliminar', tono: 'peligro' }))) {
                 proyecto.viajes = proyecto.viajes.filter(v => v.id !== id);
                 guardarProyecto();
                 renderizarViajes();
@@ -657,8 +657,8 @@ function renderizarGarantia() {
 // FUNCIÓN ELIMINAR GARANTÍA (si no existe)
 // ============================================
 
-function eliminarGarantia() {
-    if (confirm(tApp('confirmar_eliminar_garantia'))) {
+async function eliminarGarantia() {
+    if ((await confirmarAccion({ mensaje: tApp('confirmar_eliminar_garantia'), textoConfirmar: 'Eliminar', tono: 'peligro' }))) {
         // Restaurar hitos a sus meses originales
         if (proyecto.garantia && proyecto.garantia.hitoFinalId) {
             const hito = (proyecto.hitosFinancieros || []).find(h => h.id === proyecto.garantia.hitoFinalId);
@@ -1055,8 +1055,8 @@ function guardarAval() {
     document.getElementById('genericModal').onclick = (e) => { if (e.target === e.currentTarget) cerrarModalGeneric(); };
 }
         
-        function eliminarAval(id) {
-            if (confirm(tApp('confirmar_eliminar_aval'))) {
+        async function eliminarAval(id) {
+            if ((await confirmarAccion({ mensaje: tApp('confirmar_eliminar_aval'), textoConfirmar: 'Eliminar', tono: 'peligro' }))) {
                 proyecto.avales = proyecto.avales.filter(a => a.id !== id);
                 guardarProyecto();
                 renderizarAvales();

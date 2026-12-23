@@ -1381,7 +1381,7 @@ exportarPDF() {
     // ELIMINAR CARGA
     // ============================================================
 
-    eliminarUltimaCarga() {
+    async eliminarUltimaCarga() {
         const contActual = this.listaContenedores.find(c => c.id === this.idContenedorActivo);
         if (!contActual || contActual.bultos.length === 0) {
             mostrarToast('No hay cargas para eliminar', 'warning');
@@ -1390,7 +1390,7 @@ exportarPDF() {
 
         const ultimo = contActual.bultos[contActual.bultos.length - 1];
 
-        if (confirm(`¿Eliminar la carga PL-${ultimo.id} (${ultimo.tag})?`)) {
+        if ((await confirmarAccion({ mensaje: `¿Eliminar la carga PL-${ultimo.id} (${ultimo.tag})?`, textoConfirmar: 'Eliminar', tono: 'peligro' }))) {
             contActual.bultos.pop();
             if (this.escena) this.escena.remove(ultimo.mesh);
 
@@ -1858,11 +1858,11 @@ exportarPDF() {
     // ELIMINAR MATERIAL DEL PALLET
     // ============================================================
 
-    eliminarMaterialDePallet(index) {
+    async eliminarMaterialDePallet(index) {
     if (!this.datosPalletSeleccionado) return;
 
     const nombre = this.datosPalletSeleccionado.materiales[index].nombre;
-    if (confirm(`¿Eliminar "${nombre}" de la carga?`)) {
+    if ((await confirmarAccion({ mensaje: `¿Eliminar "${nombre}" de la carga?`, textoConfirmar: 'Eliminar', tono: 'peligro' }))) {
         this.datosPalletSeleccionado.materiales.splice(index, 1);
         this.cargarMaterialesEnSelector();
         this.renderizarMaterialesDelPalletActivo();
@@ -1895,7 +1895,7 @@ exportarPDF() {
     // ELIMINAR MATERIAL DESDE PACKING
     // ============================================================
 
-    eliminarMaterialDesdePacking(contenedorId, palletId, materialIndex) {
+    async eliminarMaterialDesdePacking(contenedorId, palletId, materialIndex) {
         const contenedor = this.listaContenedores.find(c => c.id === contenedorId);
         if (!contenedor) return;
 
@@ -1904,7 +1904,7 @@ exportarPDF() {
 
         const nombre = pallet.materiales[materialIndex].nombre;
 
-        if (confirm(`¿Eliminar "${nombre}" de la carga PL-${palletId}?`)) {
+        if ((await confirmarAccion({ mensaje: `¿Eliminar "${nombre}" de la carga PL-${palletId}?`, textoConfirmar: 'Eliminar', tono: 'peligro' }))) {
             pallet.materiales.splice(materialIndex, 1);
 
             if (this.datosPalletSeleccionado && this.datosPalletSeleccionado.id === palletId) {

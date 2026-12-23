@@ -502,7 +502,11 @@ async function compartirProyecto() {
 
 async function eliminarUsuarioCompartido(userId) {
     var projectId = getCurrentProjectId();
-    if (!projectId || !confirm('¿Eliminar este usuario del proyecto?')) return;
+    if (!projectId) return;
+    const confirmado = (typeof confirmarAccion === 'function')
+        ? await confirmarAccion({ titulo: 'Quitar usuario', mensaje: '¿Eliminar este usuario del proyecto?', textoConfirmar: 'Eliminar', tono: 'peligro' })
+        : confirm('¿Eliminar este usuario del proyecto?');
+    if (!confirmado) return;
 
     try {
         await DataService.removeProjectUser(projectId, userId);

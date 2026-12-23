@@ -978,8 +978,8 @@ function guardarMaterial() {
     }, 100);
 }
 
-        function eliminarMaterial(id) {
-            if (confirm(tApp('confirmar_eliminar_material'))) { proyecto.materiales = proyecto.materiales.filter(m => m.id !== id); guardarProyecto(); renderizarMateriales(); mostrarToast(tApp('toast_eliminado'), 'success'); }
+        async function eliminarMaterial(id) {
+            if ((await confirmarAccion({ mensaje: tApp('confirmar_eliminar_material'), textoConfirmar: 'Eliminar', tono: 'peligro' }))) { proyecto.materiales = proyecto.materiales.filter(m => m.id !== id); guardarProyecto(); renderizarMateriales(); mostrarToast(tApp('toast_eliminado'), 'success'); }
         }
 
         function actualizarArancelesMateriales() { if (typeof calcularAnalisisMateriales === 'function') calcularAnalisisMateriales(); mostrarToast(" Aranceles actualizados", 'info'); }

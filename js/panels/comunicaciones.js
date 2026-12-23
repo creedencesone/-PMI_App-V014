@@ -55,8 +55,8 @@
             document.getElementById('genericModal').onclick = (e) => { if (e.target === e.currentTarget) cerrarModalGeneric(); };
         }
 
-        function eliminarComunicacion(id) {
-            if (confirm(tApp('confirmar_eliminar'))) { proyecto.comunicaciones = proyecto.comunicaciones.filter(c => c.id !== id); guardarProyecto(); renderizarComunicaciones(); mostrarToast(tApp('toast_eliminado'), 'success'); }
+        async function eliminarComunicacion(id) {
+            if ((await confirmarAccion({ mensaje: tApp('confirmar_eliminar'), textoConfirmar: 'Eliminar', tono: 'peligro' }))) { proyecto.comunicaciones = proyecto.comunicaciones.filter(c => c.id !== id); guardarProyecto(); renderizarComunicaciones(); mostrarToast(tApp('toast_eliminado'), 'success'); }
         }
 
         function descargarArchivoComunicacion(id) {
@@ -124,8 +124,8 @@
             document.getElementById('genericModal').onclick = (e) => { if (e.target === e.currentTarget) cerrarModalGeneric(); };
         }
 
-        function eliminarReunion(id) {
-            if (confirm(tApp('confirmar_eliminar_minuta'))) { proyecto.reuniones = proyecto.reuniones.filter(r => r.id !== id); guardarProyecto(); renderizarReuniones(); mostrarToast(tApp('toast_eliminado'), 'success'); }
+        async function eliminarReunion(id) {
+            if ((await confirmarAccion({ mensaje: tApp('confirmar_eliminar_minuta'), textoConfirmar: 'Eliminar', tono: 'peligro' }))) { proyecto.reuniones = proyecto.reuniones.filter(r => r.id !== id); guardarProyecto(); renderizarReuniones(); mostrarToast(tApp('toast_eliminado'), 'success'); }
         }
 
         function abrirVisorPdf(reunionId) {

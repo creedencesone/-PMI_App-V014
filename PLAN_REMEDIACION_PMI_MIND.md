@@ -58,7 +58,8 @@
 ### F-06 · Hito «Completado» sin fechas reales
 - [x] Los hitos nuevos se crean al 0 % (antes 100 %).
 - [x] No cuentan como completados sin fecha real y fecha prevista alcanzada.
-- [ ] Mostrar «Fecha real: No registrada» en el Gantt y bloquear 100 % sin fecha real.
+- [x] El Gantt muestra el avance efectivo (un hito sin evidencia se ve pendiente), «Fecha real de cierre: No registrada» y bloquea 100 % sin fecha real (edición y avance real).
+- Decisión: no se mutan hitos históricos en los datos; UI, EDT, cartera y salud los tratan como pendientes (la copia original se conserva).
 
 ### F-04 · Cierre por vacuidad
 - [x] Checklist con estados «Con evidencia / Pendiente / Sin datos» (sin datos no es OK).
@@ -84,7 +85,7 @@
 - [x] Riesgos: `validarRiesgo()` común a crear y editar (nombre obligatorio, probabilidad/impacto 1-5, importe ≥ 0) con error inline y foco en el primer campo inválido.
 - [x] `confirmarAccion()`: modal in-app con título, mensaje, consecuencia y botones; foco gestionado por `modal-a11y` y retorno al cerrar.
 - [x] Convertidos a modal: cerrar/reabrir proyecto, restaurar backup, eliminar riesgo/acción y cerrar sesión (proyecto y dashboard).
-- [ ] Resto de `confirm()` nativos (~28 llamadas en gantt, equipo, stakeholders, viajes, avales, agenda, logística, EDT, cambios, lecciones…).
+- [x] Resto de `confirm()` nativos convertidos en gantt, EDT, agenda, logística, viajes, avales, garantía, equipo, servicios, stakeholders, hitos financieros, seguros, scrum, organigrama, materiales, requisitos, comunicaciones, cambios, beneficios y lecciones. Solo quedan los `confirm()` de respaldo dentro de `: (typeof confirmarAccion === 'function') ? … : confirm(…)`.
 
 ### F-01 · Navegación por fases
 - [x] Mapa definitivo con cinco vistas distintas: Inicio → Acta, Planificación → Cronograma de planificación, Ejecución → Cronograma de ejecución (o Sprint Backlog si es ágil), Monitoreo y Control → Salud, Cierre → Cierre del proyecto.
@@ -103,7 +104,7 @@
 
 ## 3. Estado de esta fase (P0.1)
 
-**Hallazgos:** F-01, F-02, F-03, F-04, F-05, F-07, F-08, F-13 corregidos; F-06, F-12 y F-14 parciales.
+**Hallazgos:** F-01, F-02, F-03, F-04, F-05, F-06, F-07, F-08, F-12, F-13, F-14 corregidos; F-09 aplazado.
 
 **Archivos:** `js/core/evm.js`, `js/core/portafolio.js`, `js/panels/gantt.js`, `js/panels/panel-salud.js`, `test/tests.js`.
 

@@ -541,7 +541,7 @@ function actualizarNodoOrganigrama(id) {
     mostrarToast('Nodo actualizado', 'success');
 }
 
-function eliminarNodoOrganigrama(id) {
+async function eliminarNodoOrganigrama(id) {
     let proyectoId = localStorage.getItem('proyectoSeleccionado');
     if (proyectoId && typeof DataService !== 'undefined' && typeof DataService.resolveId === 'function') {
         proyectoId = DataService.resolveId(proyectoId);
@@ -550,7 +550,7 @@ function eliminarNodoOrganigrama(id) {
         mostrarToast('Sin permisos para editar', 'error');
         return;
     }
-    if (!confirm(tApp('organigrama_confirmar_eliminar'))) return;
+    if (!(await confirmarAccion({ mensaje: tApp('organigrama_confirmar_eliminar'), textoConfirmar: 'Eliminar', tono: 'peligro' }))) return;
     proyecto.organigrama = organigramaReparentarAlEliminar(proyecto.organigrama, id);
     guardarProyecto();
     renderizarOrganigrama();

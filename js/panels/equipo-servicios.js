@@ -119,8 +119,8 @@
             document.getElementById('genericModal').onclick = (e) => { if (e.target === e.currentTarget) cerrarModalGeneric(); };
         }
 
-        function eliminarEquipo(id) {
-            if (confirm(tApp('confirmar_eliminar_miembro'))) { proyecto.equipo = proyecto.equipo.filter(m => m.id !== id); guardarProyecto(); renderizarEquipo(); mostrarToast(tApp('toast_eliminado'), 'success'); }
+        async function eliminarEquipo(id) {
+            if ((await confirmarAccion({ mensaje: tApp('confirmar_eliminar_miembro'), textoConfirmar: 'Eliminar', tono: 'peligro' }))) { proyecto.equipo = proyecto.equipo.filter(m => m.id !== id); guardarProyecto(); renderizarEquipo(); mostrarToast(tApp('toast_eliminado'), 'success'); }
         }
 
         // ============================================
@@ -184,8 +184,8 @@
             document.getElementById('genericModal').onclick = (e) => { if (e.target === e.currentTarget) cerrarModalGeneric(); };
         }
 
-        function eliminarServicio(id) {
-            if (confirm(tApp('confirmar_eliminar_servicio'))) { proyecto.servicios = proyecto.servicios.filter(s => s.id !== id); guardarProyecto(); renderizarServicios(); mostrarToast(tApp('toast_eliminado'), 'success'); }
+        async function eliminarServicio(id) {
+            if ((await confirmarAccion({ mensaje: tApp('confirmar_eliminar_servicio'), textoConfirmar: 'Eliminar', tono: 'peligro' }))) { proyecto.servicios = proyecto.servicios.filter(s => s.id !== id); guardarProyecto(); renderizarServicios(); mostrarToast(tApp('toast_eliminado'), 'success'); }
         }
 
         // ============================================

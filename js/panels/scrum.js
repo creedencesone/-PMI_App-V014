@@ -1069,8 +1069,8 @@ function actualizarHistoria() {
     }
 }
 
-function eliminarHistoria(id) {
-    if (confirm(tApp('confirmar_eliminar_historia'))) {
+async function eliminarHistoria(id) {
+    if ((await confirmarAccion({ mensaje: tApp('confirmar_eliminar_historia'), textoConfirmar: 'Eliminar', tono: 'peligro' }))) {
         proyecto.scrum.historias = proyecto.scrum.historias.filter(h => h.id !== id);
         guardarProyecto();
         renderizarSprintBacklog();
@@ -1272,7 +1272,7 @@ function confirmarInicioSprint() {
     mostrarToast(` Sprint "${nombre}" iniciado con ${historiasSeleccionadas.length} historias (${puntosPlanificados} pts) - Coste planificado: ${formatearMoneda(costePlanificado)}`, 'success');
 }
 
-function finalizarSprint() {
+async function finalizarSprint() {
     const sprintActivo = proyecto.scrum.sprintActivo;
     if (!sprintActivo) {
         mostrarToast(tApp('toast_sprint_no_activo'), 'warning');
@@ -1391,7 +1391,7 @@ function finalizarSprint() {
         });
     }
 
-    if (confirm(mensaje + "\n\n¿Finalizar sprint?")) {
+    if ((await confirmarAccion({ mensaje: mensaje + "\n\n¿Finalizar sprint?", textoConfirmar: 'Eliminar', tono: 'peligro' }))) {
         // Mover historias no completadas al backlog
         noCompletadas.forEach(h => {
             h.sprintId = null;
@@ -1886,8 +1886,8 @@ function toggleAccionRetrospectiva(retroId, accionId) {
     }
 }
 
-function eliminarRetrospectiva(id) {
-    if (confirm(tApp('confirmar_eliminar_retrospectiva'))) {
+async function eliminarRetrospectiva(id) {
+    if ((await confirmarAccion({ mensaje: tApp('confirmar_eliminar_retrospectiva'), textoConfirmar: 'Eliminar', tono: 'peligro' }))) {
         proyecto.scrum.retrospectivas = proyecto.scrum.retrospectivas.filter(r => r.id !== id);
         guardarProyecto();
         renderizarRetrospectives();
@@ -2572,16 +2572,16 @@ function guardarEdicionSprint() {
     }
 }
 
-function eliminarSprint(id) {
+async function eliminarSprint(id) {
     const sprint = proyecto.scrum.sprints.find(s => s.id === id);
     if (!sprint) return;
 
-    if (confirm(`¿Eliminar el sprint "${sprint.nombre}"?\n\nEsta acción también eliminará las historias asociadas a este sprint y no se puede deshacer.`)) {
+    if ((await confirmarAccion({ mensaje: `¿Eliminar el sprint "${sprint.nombre}"?\n\nEsta acción también eliminará las historias asociadas a este sprint y no se puede deshacer.`, textoConfirmar: 'Eliminar', tono: 'peligro' }))) {
         // Eliminar historias asociadas a este sprint
         if (proyecto.scrum.historias) {
             const historiasAEliminar = proyecto.scrum.historias.filter(h => h.sprintId === id);
             if (historiasAEliminar.length > 0) {
-                if (confirm(`El sprint tiene ${historiasAEliminar.length} historia(s) asociada(s). ¿Eliminarlas también?`)) {
+                if ((await confirmarAccion({ mensaje: `El sprint tiene ${historiasAEliminar.length} historia(s) asociada(s). ¿Eliminarlas también?`, textoConfirmar: 'Eliminar', tono: 'peligro' }))) {
                     proyecto.scrum.historias = proyecto.scrum.historias.filter(h => h.sprintId !== id);
                 } else {
                     // Reasignar historias al backlog

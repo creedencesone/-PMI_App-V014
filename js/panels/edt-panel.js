@@ -340,8 +340,8 @@ function copiarElementoDesdeEDT(elementoId) {
     mostrarToast(' Elemento copiado', 'success');
 }
 
-function eliminarElementoDesdeEDT(elementoId) {
-    if (!confirm(tApp('confirmar_eliminar_elemento'))) return;
+async function eliminarElementoDesdeEDT(elementoId) {
+    if (!(await confirmarAccion({ mensaje: tApp('confirmar_eliminar_elemento'), textoConfirmar: 'Eliminar', tono: 'peligro' }))) return;
 
     var nombre = '';
     for (var i = 0; i < datasetEDTActivo().length; i++) {

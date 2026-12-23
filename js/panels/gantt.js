@@ -159,7 +159,7 @@ function cargarElementosGantt() {
             { id: edtId, tipo: 'edt', nombre: '1. Inicio del Proyecto', inicio: '', duracion: 0, progreso: 0, responsable: '', dependeDe: null, predecesores: [] },
             { id: t + 2, tipo: 'actividad', nombre: 'Acta de Constitución', inicio: f, duracion: 3, progreso: 0, responsable: 'PM', dependeDe: edtId, predecesores: [] },
             { id: t + 3, tipo: 'entregable', nombre: 'Documento del Proyecto', inicio: f, duracion: 7, progreso: 0, responsable: '', dependeDe: edtId, predecesores: [] },
-            { id: t + 4, tipo: 'hito', nombre: 'Aprobación del Acta', inicio: sumarDias(f, 7), duracion: 0, progreso: 100, responsable: '', dependeDe: edtId, predecesores: [] }
+            { id: t + 4, tipo: 'hito', nombre: 'Aprobación del Acta', inicio: sumarDias(f, 7), duracion: 0, progreso: 0, responsable: '', dependeDe: edtId, predecesores: [] }
         ];
         guardarProyecto();
     }
@@ -258,6 +258,16 @@ function recalcularEdtAuto(arr) {
         });
         edt.progreso = totalWeight > 0 ? Math.round(totalProgress / totalWeight) : 0;
     });
+}
+
+/**
+ * Avance que se muestra: un hito sin evidencia (fecha real + fecha prevista)
+ * se presenta como pendiente aunque tenga 100 % declarado.
+ */
+function progresoEfectivo(e) {
+    if (!e) return 0;
+    if (e.tipo === 'hito' && typeof hitoCompletado === 'function' && !hitoCompletado(e)) return 0;
+    return Math.max(0, Math.min(100, Math.round(Number(e.progreso) || 0)));
 }
 
 // ─── MOTOR CPM ──────────────────────────────────────────────────
@@ -1696,7 +1706,7 @@ function renderizarVistaTarjetas(elementos, ctx) {
         </div>`;
         g.items.forEach(elem => {
             const esCritico = critSet.has(elem.id);
-            const pct = Math.max(0, Math.min(100, Math.round(elem.progreso || 0)));
+            const pct = progresoEfectivo(elem);
             const nombreVisible = String(elem.nombre || '').replace(/^\s*\d+(?:\.\d+)*[.)]?\s+/, '') || elem.nombre;
             const fin = elem.duracion > 0
                 ? (elem.tipo === 'edt' ? sumarDias(elem.inicio, elem.duracion) : sumarDiasHabiles(elem.inicio, elem.duracion))
@@ -1923,6 +1933,7 @@ function editarElementoGantt(id) {
         </div>
         <div id="editMsgAuto" style="display:${elem.tipo==='edt'?'block':'none'};font-size:12px;color:#666;background:rgba(0,0,0,0.05);padding:8px;border-radius:6px;margin-bottom:8px"> Fechas y duración calculadas automáticamente según las actividades hijas</div>
         <div class="form-group"><label>Progreso %</label><input type="number" id="editProgreso" value="${elem.progreso || 0}" min="0" max="100"></div>
+        ${elem.tipo === 'hito' ? `<div class="form-group"><label>Fecha real de cierre</label><input type="date" id="editFinReal" value="${elem.finReal || ''}"><span class="form-error" id="err-editFinReal" role="alert"></span></div>` : ''}
         <div class="form-row">
             <div class="form-group u-flex-1"><label>Coste real (${escapeHtml(proyecto.monedaBase || 'EUR')})</label>
                 <input type="number" id="editCosteReal" min="0" step="0.01" value="${Number(elem.costeReal) || 0}"></div>
@@ -1972,6 +1983,19 @@ function guardarEdicionElementoGantt() {
         elem.duracionHoras = 0;
     }
     elem.progreso = parseInt(document.getElementById('editProgreso').value) || 0;
+    if (elem.tipo === 'hito') {
+        const finRealEl = document.getElementById('editFinReal');
+        const finReal = (finRealEl && finRealEl.value) || elem.finReal || '';
+        const errorEl = document.getElementById('err-editFinReal');
+        const marcarError = (msg) => {
+            if (errorEl) errorEl.textContent = msg;
+            if (finRealEl) finRealEl.focus();
+            mostrarToast(msg, 'error');
+        };
+        if (elem.progreso >= 100 && !finReal) { elem.progreso = antes.progreso; marcarError('Un hito al 100 % necesita fecha real de cierre'); return; }
+        if (finReal && elem.inicio && finReal < elem.inicio) { elem.progreso = antes.progreso; marcarError('La fecha real no puede ser anterior al inicio previsto'); return; }
+        if (finReal) elem.finReal = finReal;
+    }
     elem.costeReal = Math.max(0, parseFloat(document.getElementById('editCosteReal')?.value) || 0);
     elem.fechaGasto = document.getElementById('editFechaGasto')?.value || null;
     elem.responsable = document.getElementById('editResponsable').value || '';
@@ -2014,8 +2038,8 @@ function guardarEdicionElementoGantt() {
     reordenarNumeracionElementos(proyecto[cronogramaActivo.dataKey], _ctxCronograma(cronogramaActivo.panelKey));
 }
 
-function eliminarElementoGantt(id) {
-    if (confirm('¿Eliminar este elemento?')) {
+async function eliminarElementoGantt(id) {
+    if ((await confirmarAccion({ mensaje: '¿Eliminar este elemento?', textoConfirmar: 'Eliminar', tono: 'peligro' }))) {
         const lista = proyecto[cronogramaActivo.dataKey] || [];
         const eliminado = lista.find(e => String(e.id) === String(id));
         proyecto[cronogramaActivo.dataKey] = lista.filter(e => String(e.id) !== String(id));
@@ -2573,7 +2597,7 @@ function procesarCSV(file) {
                 tipoDuracion: dur.tipo === 'horas' ? 'horas' : 'días',
                 duracionHoras: dur.horas,
                 horasDia: 8,
-                progreso: tipo === 'hito' ? 100 : (isNaN(progreso) ? 0 : progreso),
+                progreso: isNaN(progreso) ? 0 : progreso,
                 responsable: recurso,
                 recursoAsignado: null,
                 costeEstimado: 0,
@@ -2704,11 +2728,11 @@ function confirmarImportarCSV(timestamp) {
     mostrarToast(` Importados ${finales.length} elementos`, 'success');
 }
 
-function limpiarCronograma(ctx) {
+async function limpiarCronograma(ctx) {
     const ctxLocal = ctx || _ctxCronograma(cronogramaActivo.panelKey);
     const total = (proyecto[ctxLocal.dataKey] || []).length;
     if (total === 0) { mostrarToast('El cronograma ya está vacío', 'info'); return; }
-    if (!confirm(`¿Estás seguro de que quieres eliminar TODO el cronograma?\n\nSe borrarán ${total} elemento(s) (EDT, actividades, entregables e hitos).\n\nEsta acción NO se puede deshacer ni recuperar.`)) return;
+    if (!(await confirmarAccion({ mensaje: `¿Estás seguro de que quieres eliminar TODO el cronograma?\n\nSe borrarán ${total} elemento(s) (EDT, actividades, entregables e hitos).\n\nEsta acción NO se puede deshacer ni recuperar.`, textoConfirmar: 'Eliminar', tono: 'peligro' }))) return;
     proyecto[ctxLocal.dataKey] = [];
     guardarProyecto();
     if (typeof autoScheduler === 'function') autoScheduler(proyecto[ctxLocal.dataKey]);
@@ -2896,6 +2920,13 @@ function guardarFechasReales(id) {
     elem.inicioReal = document.getElementById('realInicio').value || null;
     elem.finReal = document.getElementById('realFin').value || null;
     elem.progreso = parseInt(document.getElementById('realProgreso').value);
+    if (elem.tipo === 'hito' && elem.progreso >= 100 && !elem.finReal) {
+        elem.progreso = antes.progreso;
+        mostrarToast('Un hito al 100 % necesita fecha real de fin', 'error');
+        const finEl = document.getElementById('realFin');
+        if (finEl) finEl.focus();
+        return;
+    }
     if (elem.inicioReal && elem.finReal) {
         elem.duracionReal = Math.ceil((parseLocalDate(elem.finReal) - parseLocalDate(elem.inicioReal)) / 86400000);
     }
@@ -2945,7 +2976,8 @@ function mostrarDetalleElemento(elem) {
             <div><strong>Fin:</strong> ${formatearFechaEspa(finHabiles)}</div>
             <div><strong>Duración:</strong> ${durLabel}</div>
             <div><strong>Duración real:</strong> ${elem.duracion > 0 ? duracionReal + ' días naturales' : '—'}</div>
-            <div><strong>Progreso:</strong> ${progreso}%</div>
+            <div><strong>Progreso:</strong> ${progresoEfectivo(elem)}%${elem.tipo === 'hito' && Number(elem.progreso) >= 100 && progresoEfectivo(elem) < 100 ? ' (100 % declarado, sin evidencia)' : ''}</div>
+            ${elem.tipo === 'hito' ? `<div><strong>Fecha real de cierre:</strong> ${elem.finReal ? formatearFechaEspa(elem.finReal) : 'No registrada'}</div>` : ''}
             <div><strong>Responsable:</strong> ${elem.responsable || '—'}</div>
             <div><strong>Recurso:</strong> ${recurso}</div>
             ${elem.costeEstimado ? `<div><strong>Coste est.:</strong> ${elem.costeEstimado} ${elem.recursoAsignado?.moneda || ''}</div>` : ''}
@@ -3076,10 +3108,10 @@ function toggleLineaBaseVisible(id) {
     abrirModalLineaBase();
 }
 
-function eliminarLineaBase(id) {
+async function eliminarLineaBase(id) {
     const lb = _getLineasBase().find(x => x.id === id);
     if (!lb) return;
-    if (!confirm(` ¿Eliminar la línea base "${lb.nombre}"?`)) return;
+    if (!(await confirmarAccion({ mensaje: ` ¿Eliminar la línea base "${lb.nombre}"?`, textoConfirmar: 'Eliminar', tono: 'peligro' }))) return;
     const antes = JSON.parse(JSON.stringify(lb));
     proyecto.lineasBase = _getLineasBase().filter(x => x.id !== id);
     if (typeof registrarBitacora === 'function') registrarBitacora('lineaBase', id, 'eliminar', antes, null);

@@ -278,8 +278,8 @@ function actualizarHitoBeneficio() {
     }
 }
 
-function eliminarHitoBeneficio(id) {
-    if (confirm(tApp('confirmar_eliminar_hito'))) {
+async function eliminarHitoBeneficio(id) {
+    if ((await confirmarAccion({ mensaje: tApp('confirmar_eliminar_hito'), textoConfirmar: 'Eliminar', tono: 'peligro' }))) {
         proyecto.beneficios.hitos = proyecto.beneficios.hitos.filter(h => h.id !== id);
         guardarProyecto();
         renderizarBeneficios();
@@ -570,8 +570,8 @@ function actualizarCambio() {
     }
 }
 
-function eliminarCambio(id) {
-    if (confirm(tApp('confirmar_eliminar_cambio'))) {
+async function eliminarCambio(id) {
+    if ((await confirmarAccion({ mensaje: tApp('confirmar_eliminar_cambio'), textoConfirmar: 'Eliminar', tono: 'peligro' }))) {
         const antes = (proyecto.cambios || []).find(c => c.id === id) || null;
         proyecto.cambios = (proyecto.cambios || []).filter(c => c.id !== id);
         if (typeof registrarBitacora === 'function') registrarBitacora('cambio', id, 'eliminar', antes, null);
@@ -768,8 +768,8 @@ function actualizarLeccion() {
     }
 }
 
-function eliminarLeccion(id) {
-    if (confirm(tApp('confirmar_eliminar_leccion'))) {
+async function eliminarLeccion(id) {
+    if ((await confirmarAccion({ mensaje: tApp('confirmar_eliminar_leccion'), textoConfirmar: 'Eliminar', tono: 'peligro' }))) {
         proyecto.lecciones = proyecto.lecciones.filter(l => l.id !== id);
         guardarProyecto();
         renderizarLecciones();

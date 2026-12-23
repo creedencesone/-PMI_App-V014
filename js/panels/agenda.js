@@ -852,7 +852,7 @@ async function guardarEvento() {
 }
 
 async function confirmarEliminarEvento(id) {
-    if (!confirm('¿Eliminar este evento?')) return;
+    if (!(await confirmarAccion({ mensaje: '¿Eliminar este evento?', textoConfirmar: 'Eliminar', tono: 'peligro' }))) return;
     if (typeof DataService === 'undefined' || !DataService.deleteAgendaEvento) {
         mostrarToast(' Error: Servicio de datos no disponible', 'error');
         return;

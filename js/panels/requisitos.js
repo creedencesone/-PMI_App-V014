@@ -352,7 +352,7 @@ function cambiarEstadoRequisito(id, estado) {
     mostrarToast(` Requisito ${REQ_ESTADOS[estado] || estado}`, 'success');
 }
 
-function eliminarRequisito(id) {
+async function eliminarRequisito(id) {
     if (!puedeEditarRequisitos()) {
         mostrarToast('No tienes permisos de edición en Requisitos', 'error');
         return;
@@ -361,7 +361,13 @@ function eliminarRequisito(id) {
     const indice = lista.findIndex(r => String(r.id) === String(id));
     if (indice < 0) return;
     const cubiertos = elementosQueCubren(lista[indice], reqElementos());
-    if (cubiertos.length && !confirm(`Este requisito está vinculado a ${cubiertos.length} elemento(s) del cronograma. ¿Eliminarlo de todos modos?`)) return;
+    if (cubiertos.length) {
+        const mensaje = `Este requisito está vinculado a ${cubiertos.length} elemento(s) del cronograma. ¿Eliminarlo de todos modos?`;
+        const confirmado = (typeof confirmarAccion === 'function')
+            ? await confirmarAccion({ titulo: 'Eliminar requisito', mensaje, textoConfirmar: 'Eliminar', tono: 'peligro' })
+            : confirm(mensaje);
+        if (!confirmado) return;
+    }
 
     const antes = typeof clonarParaBitacora === 'function' ? clonarParaBitacora(lista[indice]) : { ...lista[indice] };
     const eliminado = lista.splice(indice, 1)[0];

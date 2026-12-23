@@ -365,8 +365,8 @@ function guardarHitoFinanciero(idHito) {
 
 
 
-function eliminarHitoFinanciero(id) {
-            if (confirm(tApp('confirmar_eliminar'))) { proyecto.hitosFinancieros = proyecto.hitosFinancieros.filter(h => h.id !== id); guardarProyecto(); renderizarHitosFinancieros(); calcularCashflow(); renderizarActa(); mostrarToast(tApp('toast_eliminado'), 'success'); }
+async function eliminarHitoFinanciero(id) {
+            if ((await confirmarAccion({ mensaje: tApp('confirmar_eliminar'), textoConfirmar: 'Eliminar', tono: 'peligro' }))) { proyecto.hitosFinancieros = proyecto.hitosFinancieros.filter(h => h.id !== id); guardarProyecto(); renderizarHitosFinancieros(); calcularCashflow(); renderizarActa(); mostrarToast(tApp('toast_eliminado'), 'success'); }
         }
 // ============================================
 // FUNCIÓN CALCULAR CASHFLOW
@@ -1114,8 +1114,8 @@ function editarSeguro(index) {
     abrirModalSeguro(index);
 }
 
-function eliminarSeguro(index) {
-    if (!confirm('¿Eliminar este seguro?')) return;
+async function eliminarSeguro(index) {
+    if (!(await confirmarAccion({ mensaje: '¿Eliminar este seguro?', textoConfirmar: 'Eliminar', tono: 'peligro' }))) return;
     proyecto.seguros.splice(index, 1);
     renderizarSeguros();
     guardarProyecto();

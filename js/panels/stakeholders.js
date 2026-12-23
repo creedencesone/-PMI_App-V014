@@ -464,8 +464,8 @@ function guardarStakeholder() {
             }
         }
 
-        function eliminarStakeholder(id) {
-            if (confirm('¿Eliminar este interesado?')) {
+        async function eliminarStakeholder(id) {
+            if ((await confirmarAccion({ mensaje: '¿Eliminar este interesado?', textoConfirmar: 'Eliminar', tono: 'peligro' }))) {
                 const s = proyecto.stakeholders.find(s => s.id === id);
                 proyecto.stakeholders = proyecto.stakeholders.filter(s => s.id !== id);
                 if (proyecto.raci) proyecto.raci = proyecto.raci.filter(r => r.stakeholderId !== id);
