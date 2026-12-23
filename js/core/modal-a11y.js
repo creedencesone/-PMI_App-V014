@@ -93,5 +93,54 @@
         }
     });
 
+    /**
+     * Confirmación in-app que sustituye a confirm() nativo.
+     * Devuelve una promesa: true si el usuario confirma.
+     * Uso: if (!(await confirmarAccion({ titulo, mensaje, detalle, tono: 'peligro' }))) return;
+     */
+    function confirmarAccion(opciones) {
+        const opts = typeof opciones === 'string' ? { mensaje: opciones } : (opciones || {});
+        const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const titulo = esc(opts.titulo || 'Confirmar acción');
+        const mensaje = esc(opts.mensaje || '¿Continuar?');
+        const detalle = opts.detalle ? esc(opts.detalle) : '';
+        const textoConfirmar = esc(opts.textoConfirmar || 'Continuar');
+        const textoCancelar = esc(opts.textoCancelar || 'Cancelar');
+        const peligro = opts.tono === 'peligro';
+        let contenedor = document.getElementById('modalContainer');
+        if (!contenedor) {
+            contenedor = document.createElement('div');
+            contenedor.id = 'modalContainer';
+            document.body.appendChild(contenedor);
+        }
+        return new Promise(resolve => {
+            contenedor.innerHTML = `
+            <div class="modal u-flex" id="confirmarModal" role="dialog" aria-modal="true" aria-labelledby="confirmarTitulo" aria-describedby="confirmarMensaje">
+                <div class="modal-content modal-400">
+                    <div class="modal-header">
+                        <h3 id="confirmarTitulo">${titulo}</h3>
+                        <span class="close-modal" role="button" tabindex="0" data-modal-close aria-label="Cerrar diálogo">&times;</span>
+                    </div>
+                    <p id="confirmarMensaje">${mensaje}</p>
+                    ${detalle ? `<p class="u-text-muted">${detalle}</p>` : ''}
+                    <div class="modal-footer-actions">
+                        <button type="button" class="btn btn-secondary" data-confirmar="no">${textoCancelar}</button>
+                        <button type="button" class="btn ${peligro ? 'btn-danger' : 'btn-primary'}" data-confirmar="si">${textoConfirmar}</button>
+                    </div>
+                </div>
+            </div>`;
+            const modal = document.getElementById('confirmarModal');
+            const terminar = valor => { if (modal) modal.remove(); resolve(valor); };
+            modal.querySelectorAll('[data-confirmar]').forEach(b => b.addEventListener('click', () => terminar(b.dataset.confirmar === 'si')));
+            const cerrarX = modal.querySelector('[data-modal-close]');
+            cerrarX.addEventListener('click', () => terminar(false));
+            cerrarX.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); terminar(false); } });
+            modal.addEventListener('click', e => { if (e.target === modal) terminar(false); });
+            const si = modal.querySelector('[data-confirmar="si"]');
+            if (si) si.focus();
+        });
+    }
+
     window.abrirModalAccesible = abrir;
+    window.confirmarAccion = confirmarAccion;
 })();

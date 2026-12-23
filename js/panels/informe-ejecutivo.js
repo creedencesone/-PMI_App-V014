@@ -51,7 +51,7 @@ function restaurarBackupProyecto(input) {
     const archivo = input && input.files && input.files[0];
     if (!archivo) return;
     const lector = new FileReader();
-    lector.onload = () => {
+    lector.onload = async () => {
         try {
             const crudo = JSON.parse(String(lector.result || ''));
             const restaurado = crudo && crudo.proyecto ? crudo.proyecto : (crudo && crudo.nombre ? crudo : null);
@@ -61,7 +61,16 @@ function restaurarBackupProyecto(input) {
             }
             const actual = (typeof proyecto !== 'undefined' && proyecto) ? proyecto : null;
             const destino = actual ? `«${actual.nombre}»` : 'la cartera';
-            if (!confirm(`Se restaurará el backup «${restaurado.nombre}» (id ${restaurado.id ?? 'sin id'}) sobre ${destino}. Los cambios actuales se reemplazarán. ¿Continuar?`)) return;
+            const confirmado = (typeof confirmarAccion === 'function')
+                ? await confirmarAccion({
+                    titulo: 'Restaurar backup',
+                    mensaje: `Se restaurará “${restaurado.nombre}” sobre ${destino}.`,
+                    detalle: 'Los cambios actuales del proyecto se reemplazarán por los del backup.',
+                    textoConfirmar: 'Restaurar',
+                    tono: 'peligro'
+                })
+                : confirm(`Se restaurará el backup «${restaurado.nombre}» sobre ${destino}. ¿Continuar?`);
+            if (!confirmado) return;
             const todos = (typeof cargarProyectosStorage === 'function') ? cargarProyectosStorage() : [];
             const idx = todos.findIndex(p => String(p.id) === String(restaurado.id));
             if (idx >= 0) todos[idx] = restaurado; else todos.push(restaurado);

@@ -2019,3 +2019,12 @@ QUnit.test('el informe ejecutivo declara «Sin datos» en vez de ceros', assert 
     assert.strictEqual(conDatos.resumen.cambios.pendientes, 1);
     assert.true(conDatos.leccionesLista.includes('L1'));
 });
+
+QUnit.module('Riesgos');
+
+QUnit.test('los riesgos se validan igual al crear y al editar', assert => {
+    assert.deepEqual(Object.keys(validarRiesgo({ nombre: '', probabilidad: 3, impacto: 3 })), ['riesgoNombre'], 'nombre obligatorio');
+    assert.deepEqual(Object.keys(validarRiesgo({ nombre: 'R', probabilidad: 0, impacto: 7 })), ['riesgoProb', 'riesgoImp'], 'rangos 1-5');
+    assert.deepEqual(validarRiesgo({ nombre: 'R', probabilidad: 3, impacto: 3, impactoMonetario: -1 }), { riesgoImpactoMonetario: 'El impacto no puede ser negativo' });
+    assert.deepEqual(validarRiesgo({ nombre: 'R', probabilidad: 5, impacto: 5 }), {}, 'válido');
+});

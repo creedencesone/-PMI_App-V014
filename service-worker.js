@@ -1,4 +1,4 @@
-const CACHE = 'pmi-mind-v74';
+const CACHE = 'pmi-mind-v75';
 const PRECACHE_URLS = [
     // BEGIN GENERATED PRECACHE
     '/',
@@ -29,7 +29,7 @@ const PRECACHE_URLS = [
     '/js/core/finance.js?v=20261121l',
     '/js/core/keyboard-a11y.js?v=20261121l',
     '/js/core/linea-base.js?v=20261121l',
-    '/js/core/modal-a11y.js?v=20261121l',
+    '/js/core/modal-a11y.js?v=20261223d',
     '/js/core/nivelacion.js?v=20261121l',
     '/js/core/permisos.js?v=20261121l',
     '/js/core/portafolio.js?v=20261223a',
@@ -43,8 +43,7 @@ const PRECACHE_URLS = [
     '/js/panels/agenda.js?v=20261121l',
     '/js/panels/beneficios-cambios-lecciones.js?v=20261121l',
     '/js/panels/carga-trabajo.js?v=20261121l',
-    '/js/panels/cierre.js?v=20261221a',
-    '/js/panels/cierre.js?v=20261223b',
+    '/js/panels/cierre.js?v=20261223d',
     '/js/panels/compartir.js?v=20261121l',
     '/js/panels/comunicaciones.js?v=20261121l',
     '/js/panels/edt-panel.js?v=20261121l',
@@ -57,12 +56,12 @@ const PRECACHE_URLS = [
     '/js/panels/ia-analisis.js?v=20261121l',
     '/js/panels/import-export.js?v=20261121l',
     '/js/panels/importar-contrato-ia.js?v=20261219d',
-    '/js/panels/informe-ejecutivo.js?v=20261223c',
+    '/js/panels/informe-ejecutivo.js?v=20261223d',
     '/js/panels/logistica-3d.js?v=20261121l',
     '/js/panels/manual.js?v=20261121l',
     '/js/panels/materiales.js?v=20261121l',
     '/js/panels/montecarlo.js?v=20261121l',
-    '/js/panels/navegacion-auth.js?v=20261222d',
+    '/js/panels/navegacion-auth.js?v=20261223d',
     '/js/panels/organigrama.js?v=20261121l',
     '/js/panels/panel-agentes.js?v=20261121l',
     '/js/panels/panel-calidad.js?v=20261121l',
@@ -70,7 +69,7 @@ const PRECACHE_URLS = [
     '/js/panels/panel-salud.js?v=20261223a',
     '/js/panels/requisitos.js?v=20261221b',
     '/js/panels/resumen-procesos.js?v=20261121l',
-    '/js/panels/riesgos.js?v=20261121l',
+    '/js/panels/riesgos.js?v=20261223d',
     '/js/panels/scrum.js?v=20261121l',
     '/js/panels/stakeholders.js?v=20261121l',
     '/js/panels/venta-cashflow.js?v=20261121l',
@@ -92,7 +91,7 @@ const PRECACHE_URLS = [
     '/LogosWIP/WIP_LOGO.png',
     '/manifest.json',
     '/proyecto.html',
-    '/styles.css?v=20261222f',
+    '/styles.css?v=20261223d',
     // END GENERATED PRECACHE
 ];
 

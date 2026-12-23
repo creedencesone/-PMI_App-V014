@@ -145,11 +145,11 @@
 
         function abrirModalNuevoRiesgo() {
             const modalHtml = `<div class="modal-content"><div class="modal-header"><h3> Nuevo Riesgo</h3><span class="close-modal" onclick="cerrarModalGeneric()">&times;</span></div>
-                <div class="form-group"><label for="riesgoNombre">Nombre</label><input type="text" id="riesgoNombre" aria-label="Nombre del riesgo" required></div>
+                <div class="form-group"><label for="riesgoNombre">Nombre</label><input type="text" id="riesgoNombre" aria-label="Nombre del riesgo" required><span class="form-error" id="err-riesgoNombre" role="alert"></span></div>
                 <div class="form-group"><label for="riesgoCategoria">Categoría</label><input type="text" id="riesgoCategoria" aria-label="Categoría del riesgo" placeholder="Técnico, Externo, Costos..."></div>
-                <div class="form-row"><div class="form-group"><label for="riesgoProb">Probabilidad (1-5)</label><input type="range" id="riesgoProb" aria-label="Probabilidad del riesgo" min="1" max="5" value="3" oninput="document.getElementById('probVal').innerText=this.value"><span id="probVal">3</span></div>
-                <div class="form-group"><label for="riesgoImp">Impacto (1-5)</label><input type="range" id="riesgoImp" aria-label="Impacto del riesgo" min="1" max="5" value="3" oninput="document.getElementById('impVal').innerText=this.value"><span id="impVal">3</span></div></div>
-                <div class="form-group"><label for="riesgoImpactoMonetario">Impacto monetario en ${escapeHtml(proyecto.monedaVenta || proyecto.monedaBase || 'EUR')} (opcional)</label><input type="number" id="riesgoImpactoMonetario" aria-label="Impacto monetario del riesgo" min="0" step="1" placeholder="Se estima desde el valor del proyecto"></div>
+                <div class="form-row"><div class="form-group"><label for="riesgoProb">Probabilidad (1-5)</label><input type="range" id="riesgoProb" aria-label="Probabilidad del riesgo" min="1" max="5" value="3" oninput="document.getElementById('probVal').innerText=this.value"><span id="probVal">3</span><span class="form-error" id="err-riesgoProb" role="alert"></span></div>
+                <div class="form-group"><label for="riesgoImp">Impacto (1-5)</label><input type="range" id="riesgoImp" aria-label="Impacto del riesgo" min="1" max="5" value="3" oninput="document.getElementById('impVal').innerText=this.value"><span id="impVal">3</span><span class="form-error" id="err-riesgoImp" role="alert"></span></div></div>
+                <div class="form-group"><label for="riesgoImpactoMonetario">Impacto monetario en ${escapeHtml(proyecto.monedaVenta || proyecto.monedaBase || 'EUR')} (opcional)</label><input type="number" id="riesgoImpactoMonetario" aria-label="Impacto monetario del riesgo" min="0" step="1" placeholder="Se estima desde el valor del proyecto"><span class="form-error" id="err-riesgoImpactoMonetario" role="alert"></span></div>
                 ${camposDetalleRiesgo()}
                 <div class="form-group"><label for="riesgoRespuesta">Respuesta</label><select id="riesgoRespuesta" aria-label="Respuesta ante el riesgo"><option value="Mitigar">Mitigar</option><option value="Evitar">Evitar</option><option value="Transferir">Transferir</option><option value="Aceptar">Aceptar</option></select></div>
                 <div class="form-group"><label for="riesgoPlan">Plan de acción</label><textarea rows="2" id="riesgoPlan" aria-label="Plan de acción del riesgo"></textarea></div>
@@ -159,11 +159,41 @@
             document.getElementById('genericModal').onclick = (e) => { if (e.target === e.currentTarget) cerrarModalGeneric(); };
         }
 
+        /** Validación común al crear y editar: devuelve {campo: mensaje}. */
+        function validarRiesgo(datos) {
+            const errores = {};
+            const nombre = String((datos && datos.nombre) || '').trim();
+            if (!nombre) errores.riesgoNombre = 'El nombre es obligatorio';
+            else if (nombre.length > 200) errores.riesgoNombre = 'Máximo 200 caracteres';
+            const prob = Number(datos && datos.probabilidad);
+            const imp = Number(datos && datos.impacto);
+            if (!(prob >= 1 && prob <= 5)) errores.riesgoProb = 'Probabilidad entre 1 y 5';
+            if (!(imp >= 1 && imp <= 5)) errores.riesgoImp = 'Impacto entre 1 y 5';
+            const monetario = Number(datos && datos.impactoMonetario);
+            if (isFinite(monetario) && monetario < 0) errores.riesgoImpactoMonetario = 'El impacto no puede ser negativo';
+            return errores;
+        }
+
+        /** Pinta los errores junto a cada campo y enfoca el primero. */
+        function mostrarErroresRiesgo(errores) {
+            document.querySelectorAll('.form-error').forEach(el => { el.textContent = ''; });
+            Object.entries(errores || {}).forEach(([campo, mensaje]) => {
+                const slot = document.getElementById('err-' + campo);
+                if (slot) slot.textContent = mensaje;
+            });
+            const primero = Object.keys(errores || {})[0];
+            if (primero) {
+                const campo = document.getElementById(primero);
+                if (campo) campo.focus();
+            }
+        }
+
         function guardarRiesgo() {
             let nombre = document.getElementById('riesgoNombre').value.trim();
-            if (!nombre) { mostrarToast(tApp('toast_nombre_obligatorio'), 'error'); return; }
             let prob = parseInt(document.getElementById('riesgoProb').value);
             let imp = parseInt(document.getElementById('riesgoImp').value);
+            const errores = validarRiesgo({ nombre, probabilidad: prob, impacto: imp, impactoMonetario: parseFloat(document.getElementById('riesgoImpactoMonetario').value) });
+            if (Object.keys(errores).length) { mostrarErroresRiesgo(errores); return; }
             let score = prob * imp;
             let nivel = nivelRiesgo(score);
             let riesgo = {
@@ -184,11 +214,11 @@
             let r = proyecto.riesgos.find(r => String(r.id) === String(id));
             if (!r) return;
             const modalHtml = `<div class="modal-content"><div class="modal-header"><h3> Editar Riesgo</h3><span class="close-modal" onclick="cerrarModalGeneric()">&times;</span></div>
-                <input type="hidden" id="riesgoId" value="${Number(r.id) || 0}"><div class="form-group"><label for="riesgoNombre">Nombre</label><input type="text" id="riesgoNombre" aria-label="Nombre del riesgo" value="${escapeHtml(r.nombre)}"></div>
+                <input type="hidden" id="riesgoId" value="${Number(r.id) || 0}"><div class="form-group"><label for="riesgoNombre">Nombre</label><input type="text" id="riesgoNombre" aria-label="Nombre del riesgo" value="${escapeHtml(r.nombre)}"><span class="form-error" id="err-riesgoNombre" role="alert"></span></div>
                 <div class="form-group"><label for="riesgoCategoria">Categoría</label><input type="text" id="riesgoCategoria" aria-label="Categoría del riesgo" value="${escapeHtml(r.categoria || '')}"></div>
-                <div class="form-row"><div class="form-group"><label for="riesgoProb">Probabilidad</label><input type="range" id="riesgoProb" aria-label="Probabilidad del riesgo" min="1" max="5" value="${Number(r.probabilidad) || 1}" oninput="document.getElementById('probVal').innerText=this.value"><span id="probVal">${Number(r.probabilidad) || 1}</span></div>
-                <div class="form-group"><label for="riesgoImp">Impacto</label><input type="range" id="riesgoImp" aria-label="Impacto del riesgo" min="1" max="5" value="${Number(r.impacto) || 1}" oninput="document.getElementById('impVal').innerText=this.value"><span id="impVal">${Number(r.impacto) || 1}</span></div></div>
-                <div class="form-group"><label for="riesgoImpactoMonetario">Impacto monetario en ${escapeHtml(proyecto.monedaVenta || proyecto.monedaBase || 'EUR')} (opcional)</label><input type="number" id="riesgoImpactoMonetario" aria-label="Impacto monetario del riesgo" min="0" step="1" value="${r.impactoMonetario || ''}"></div>
+                <div class="form-row"><div class="form-group"><label for="riesgoProb">Probabilidad</label><input type="range" id="riesgoProb" aria-label="Probabilidad del riesgo" min="1" max="5" value="${Number(r.probabilidad) || 1}" oninput="document.getElementById('probVal').innerText=this.value"><span id="probVal">${Number(r.probabilidad) || 1}</span><span class="form-error" id="err-riesgoProb" role="alert"></span></div>
+                <div class="form-group"><label for="riesgoImp">Impacto</label><input type="range" id="riesgoImp" aria-label="Impacto del riesgo" min="1" max="5" value="${Number(r.impacto) || 1}" oninput="document.getElementById('impVal').innerText=this.value"><span id="impVal">${Number(r.impacto) || 1}</span><span class="form-error" id="err-riesgoImp" role="alert"></span></div></div>
+                <div class="form-group"><label for="riesgoImpactoMonetario">Impacto monetario en ${escapeHtml(proyecto.monedaVenta || proyecto.monedaBase || 'EUR')} (opcional)</label><input type="number" id="riesgoImpactoMonetario" aria-label="Impacto monetario del riesgo" min="0" step="1" value="${r.impactoMonetario || ''}"><span class="form-error" id="err-riesgoImpactoMonetario" role="alert"></span></div>
                 ${camposDetalleRiesgo(r)}
                 <div class="form-group"><label for="riesgoRespuesta">Respuesta</label><select id="riesgoRespuesta" aria-label="Respuesta ante el riesgo"><option value="Mitigar" ${r.respuesta === 'Mitigar' ? 'selected' : ''}>Mitigar</option><option value="Evitar" ${r.respuesta === 'Evitar' ? 'selected' : ''}>Evitar</option><option value="Transferir" ${r.respuesta === 'Transferir' ? 'selected' : ''}>Transferir</option><option value="Aceptar" ${r.respuesta === 'Aceptar' ? 'selected' : ''}>Aceptar</option></select></div>
                 <div class="form-group"><label for="riesgoPlan">Plan de acción</label><textarea rows="2" id="riesgoPlan" aria-label="Plan de acción del riesgo">${escapeHtml(r.planAccion || '')}</textarea></div>
@@ -203,6 +233,13 @@
             let id = parseInt(document.getElementById('riesgoId').value);
             let idx = proyecto.riesgos.findIndex(r => String(r.id) === String(id));
             if (idx >= 0) {
+                const errores = validarRiesgo({
+                    nombre: document.getElementById('riesgoNombre').value,
+                    probabilidad: parseInt(document.getElementById('riesgoProb').value),
+                    impacto: parseInt(document.getElementById('riesgoImp').value),
+                    impactoMonetario: parseFloat(document.getElementById('riesgoImpactoMonetario').value)
+                });
+                if (Object.keys(errores).length) { mostrarErroresRiesgo(errores); return; }
                 const antes = { ...proyecto.riesgos[idx] };
                 let prob = parseInt(document.getElementById('riesgoProb').value);
                 let imp = parseInt(document.getElementById('riesgoImp').value);
@@ -221,8 +258,11 @@
             }
         }
 
-        function eliminarRiesgo(id) {
-            if (confirm(tApp('confirmar_eliminar_riesgo'))) {
+        async function eliminarRiesgo(id) {
+            const confirmado = (typeof confirmarAccion === 'function')
+                ? await confirmarAccion({ titulo: 'Eliminar riesgo', mensaje: tApp('confirmar_eliminar_riesgo'), textoConfirmar: 'Eliminar', tono: 'peligro' })
+                : confirm(tApp('confirmar_eliminar_riesgo'));
+            if (confirmado) {
                 const antes = proyecto.riesgos.find(r => String(r.id) === String(id)) || null;
                 if (typeof registrarBitacora === 'function') registrarBitacora('riesgo', id, 'eliminar', antes, null);
                 proyecto.riesgos = proyecto.riesgos.filter(r => String(r.id) !== String(id)); guardarProyecto(); renderizarRiesgos(); calcularEstadisticasRiesgos(); mostrarToast(tApp('toast_eliminado'), 'success'); }
@@ -387,8 +427,11 @@
                 </tr>`).join('');
         }
 
-        function eliminarAccionMitigacion(id) {
-            if (confirm(tApp('confirmar_eliminar_accion'))) { proyecto.accionesMitigacion = proyecto.accionesMitigacion.filter(a => Number(a.id) !== Number(id)); guardarProyecto(); renderizarAccionesMitigacion(); mostrarToast(tApp('toast_eliminado'), 'success'); }
+        async function eliminarAccionMitigacion(id) {
+            const confirmado = (typeof confirmarAccion === 'function')
+                ? await confirmarAccion({ titulo: 'Eliminar acción', mensaje: tApp('confirmar_eliminar_accion'), textoConfirmar: 'Eliminar', tono: 'peligro' })
+                : confirm(tApp('confirmar_eliminar_accion'));
+            if (confirmado) { proyecto.accionesMitigacion = proyecto.accionesMitigacion.filter(a => Number(a.id) !== Number(id)); guardarProyecto(); renderizarAccionesMitigacion(); mostrarToast(tApp('toast_eliminado'), 'success'); }
         }
 
         function exportarRiesgos() {

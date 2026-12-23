@@ -6770,6 +6770,8 @@ html:not([data-theme="light"]) .pm-col-green .pm-col-subtitle { color: #FFFFFF !
 .req-lista .req-acciones .req-accion { min-height: 0; margin-right: 0; }
 
 /* Checklist de cierre con evidencia verificable. */
+.form-error { display: block; margin-top: 4px; font-size: 11px; color: var(--status-error-text, #DC2626); }
+.form-error:empty { display: none; }
 .cierre-motivos { margin: 0 0 16px; font-size: 12px; color: var(--text-muted, #9CA3AF); }
 .cierre-motivos[data-tone="warn"] { color: var(--status-atencion-text, #B45309); }
 .cierre-motivos[data-tone="ok"] { color: var(--status-finalizado-text, #047857); }

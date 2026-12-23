@@ -150,7 +150,7 @@ function renderizarCierre() {
     }
 }
 
-function cerrarProyecto() {
+async function cerrarProyecto() {
     if (typeof proyecto === 'undefined' || !proyecto) return;
     if (!puedeGestionarCierre()) {
         mostrarToast('Solo el CCB puede cerrar el proyecto', 'error');
@@ -177,7 +177,16 @@ function cerrarProyecto() {
         if (aprobadoInput) aprobadoInput.focus();
         return;
     }
-    if (!confirm(`Se cerrará "${proyecto.nombre}". La bitácora conservará el checklist y la aprobación. ¿Continuar?`)) return;
+    const confirmado = (typeof confirmarAccion === 'function')
+        ? await confirmarAccion({
+            titulo: 'Cerrar proyecto',
+            mensaje: `Se cerrará “${proyecto.nombre}”.`,
+            detalle: 'La bitácora conservará el checklist, la aprobación y la atestación. Podrás reabrirlo con permiso del CCB.',
+            textoConfirmar: 'Cerrar proyecto',
+            tono: 'peligro'
+        })
+        : confirm(`Se cerrará "${proyecto.nombre}". ¿Continuar?`);
+    if (!confirmado) return;
 
     const antes = { estado: normalizarEstadoProyecto(proyecto.estado), fechaCierre: proyecto.fechaCierre || null };
     const checklist = evaluarChecklistCierre(proyecto);
@@ -200,13 +209,21 @@ function cerrarProyecto() {
     mostrarToast('Proyecto cerrado con evidencia', 'success');
 }
 
-function reabrirProyecto() {
+async function reabrirProyecto() {
     if (typeof proyecto === 'undefined' || !proyecto) return;
     if (!puedeGestionarCierre()) {
         mostrarToast('Solo el CCB puede reabrir el proyecto', 'error');
         return;
     }
-    if (!confirm(`Se reabrirá "${proyecto.nombre}" para continuar el trabajo. ¿Continuar?`)) return;
+    const confirmado = (typeof confirmarAccion === 'function')
+        ? await confirmarAccion({
+            titulo: 'Reabrir proyecto',
+            mensaje: `Se reabrirá “${proyecto.nombre}” para continuar el trabajo.`,
+            detalle: 'La reapertura queda registrada en el proyecto y en la bitácora.',
+            textoConfirmar: 'Reabrir'
+        })
+        : confirm(`Se reabrirá "${proyecto.nombre}" para continuar el trabajo. ¿Continuar?`);
+    if (!confirmado) return;
     const antes = { estado: normalizarEstadoProyecto(proyecto.estado) };
     const usuario = (typeof AuthSystem !== 'undefined' && AuthSystem && typeof AuthSystem.getCurrentUser === 'function')
         ? AuthSystem.getCurrentUser() : null;

@@ -380,8 +380,11 @@ function actualizarUIProyecto(usuario) {
 // CERRAR SESIÓN DESDE PROYECTO
 // ============================================================
 
-function cerrarSesionProyecto() {
-    if (confirm(tApp('confirmar_cerrar_sesion'))) {
+async function cerrarSesionProyecto() {
+    const confirmado = (typeof confirmarAccion === 'function')
+        ? await confirmarAccion({ titulo: 'Cerrar sesión', mensaje: tApp('confirmar_cerrar_sesion'), textoConfirmar: 'Cerrar sesión', tono: 'peligro' })
+        : confirm(tApp('confirmar_cerrar_sesion'));
+    if (confirmado) {
         if (typeof DataService !== 'undefined') DataService.stopAutoSync();
         AuthSystem.logout();
         window.location.href = 'index.html';
@@ -1303,8 +1306,11 @@ function cargarUsuarioSesion() {
     }
 }
 
-function cerrarSesion() {
-    if (confirm(tApp('confirmar_cerrar_sesion_seguro'))) {
+async function cerrarSesion() {
+    const confirmado = (typeof confirmarAccion === 'function')
+        ? await confirmarAccion({ titulo: 'Cerrar sesión', mensaje: tApp('confirmar_cerrar_sesion_seguro'), textoConfirmar: 'Cerrar sesión', tono: 'peligro' })
+        : confirm(tApp('confirmar_cerrar_sesion_seguro'));
+    if (confirmado) {
         if (typeof DataService !== 'undefined') DataService.stopAutoSync();
         usuarioActual = null;
         Promise.resolve(AuthSystem.signOut()).finally(() => { window.location.href = 'index.html'; });

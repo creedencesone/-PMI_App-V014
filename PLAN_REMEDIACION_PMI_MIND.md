@@ -80,8 +80,10 @@
 - [ ] UUID v4 para entidades nuevas.
 
 ### F-12 / F-14 · Validación y modales
-- [ ] Validador común crear/editar (nombre obligatorio, rangos, fechas, ids únicos) con error inline.
-- [ ] Sustituir `confirm()` por modales in-app con foco gestionado. Ejemplo ya corregido: editar riesgo exige nombre.
+- [x] Riesgos: `validarRiesgo()` común a crear y editar (nombre obligatorio, probabilidad/impacto 1-5, importe ≥ 0) con error inline y foco en el primer campo inválido.
+- [x] `confirmarAccion()`: modal in-app con título, mensaje, consecuencia y botones; foco gestionado por `modal-a11y` y retorno al cerrar.
+- [x] Convertidos a modal: cerrar/reabrir proyecto, restaurar backup, eliminar riesgo/acción y cerrar sesión (proyecto y dashboard).
+- [ ] Resto de `confirm()` nativos (~28 llamadas en gantt, equipo, stakeholders, viajes, avales, agenda, logística, EDT, cambios, lecciones…).
 
 ### F-01 · Navegación por fases
 - [ ] Mapa definitivo Inicio / Planificación / Ejecución / Monitoreo y Control / Cierre con vistas propias.
@@ -97,7 +99,7 @@
 
 ## 3. Estado de esta fase (P0.1)
 
-**Hallazgos:** F-02 (corregido), F-03 (corregido), F-04 (corregido), F-05 (corregido), F-06 (parcial), F-07 (corregido).
+**Hallazgos:** F-02, F-03, F-04, F-05, F-07 corregidos; F-06 y F-12/F-14 parciales.
 
 **Archivos:** `js/core/evm.js`, `js/core/portafolio.js`, `js/panels/gantt.js`, `js/panels/panel-salud.js`, `test/tests.js`.
 

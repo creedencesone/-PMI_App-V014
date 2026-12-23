@@ -20,7 +20,7 @@
     <script src="js/config.js?v=20261121l"></script>
     <script src="js/services/DataService.js?v=20261222f"></script>
     <script src="js/core/audit.js?v=20261121l"></script>
-    <script src="js/panels/cierre.js?v=20261221a"></script>
+    <script src="js/panels/cierre.js?v=20261223d"></script>
     <script src="js/core/permisos.js?v=20261121l"></script>
     <script src="js/core/portafolio.js?v=20261223a"></script>
     <script src="js/core/calidad.js?v=20261121l"></script>
@@ -4137,8 +4137,11 @@
             }
         }
 
-        function cerrarSesion() {
-            if (confirm('¿Cerrar sesión?')) {
+        async function cerrarSesion() {
+            const confirmado = (typeof confirmarAccion === 'function')
+                ? await confirmarAccion({ titulo: 'Cerrar sesión', mensaje: '¿Cerrar sesión?', textoConfirmar: 'Cerrar sesión', tono: 'peligro' })
+                : confirm('¿Cerrar sesión?');
+            if (confirmado) {
                 if (typeof DataService !== 'undefined') DataService.stopAutoSync();
                 Promise.resolve(AuthSystem.signOut()).finally(() => { window.location.href = 'index.html'; });
             }
@@ -5319,7 +5322,7 @@ function idSeguroHandler(id, indice) {
             }
         });
     </script>
-    <script src="js/core/modal-a11y.js?v=20261121l"></script>
+    <script src="js/core/modal-a11y.js?v=20261223d"></script>
     <script src="js/core/keyboard-a11y.js?v=20261121l"></script>
     </main>
 </body>
