@@ -92,7 +92,9 @@
 - [x] Clic en pestaña escribe el hash y el deep link `#panelX` abre el panel correcto con el H1 visible (el ancla se retira antes del scroll nativo y se restaura la URL).
 
 ### F-09 · Seguridad
-- [ ] Decidir si es producción. RBAC en servidor, cookies httpOnly, demo desactivada, CSP.
+- [ ] Decidido: la app irá a producción con clientes reales, pero se aplaza la re-arquitectura de autenticación (decisión del usuario, 23/12/2026) mientras se siguen retocando funcionalidades.
+- [ ] Pendiente cuando se retome: RBAC en servidor con políticas de Supabase, cookies httpOnly, demo desactivada en producción y CSP.
+- Nota: requiere credenciales de Supabase para aplicar las migraciones 0005/0006/0007.
 
 ### F-10 / F-11 / F-15 … (P1)
 - [ ] Ver tabla P1.
