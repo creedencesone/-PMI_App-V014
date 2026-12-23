@@ -13,7 +13,13 @@ function normalizarEstadoProyecto(estado) {
     return 'en_curso';
 }
 
-/** Checklist objective: el cierre no depende de que el PM «marque» casillas. */
+/**
+ * Checklist objetivo del cierre. Cada evidencia tiene un estado:
+ *  - ok:        hay registros y están completos
+ *  - pendiente: hay registros sin completar
+ *  - sin_datos: no hay registros (NO cuenta como evidencia)
+ * `ok` se conserva por compatibilidad y solo es true en 'ok'.
+ */
 function evaluarChecklistCierre(p) {
     const proyecto = p || {};
     const procesos = proyecto.procesos || [];
@@ -22,11 +28,13 @@ function evaluarChecklistCierre(p) {
         ? entregablesDeProyecto(p)
         : (proyecto.elementosGantt || []).filter(e => e && e.tipo === 'entregable');
     const entregablesAceptados = entregables.filter(e => e.completado || (Number(e.progreso) || 0) >= 100).length;
-    const riesgosAbiertos = (proyecto.riesgos || []).filter(r => {
+    const riesgos = proyecto.riesgos || [];
+    const riesgosAbiertos = riesgos.filter(r => {
         const estado = String((r && r.estado) || 'abierto').toLowerCase();
         return !['cerrado', 'cerrada', 'mitigado', 'mitigada', 'aceptado', 'aceptada'].includes(estado);
     });
-    const cambiosPendientes = (proyecto.cambios || []).filter(c =>
+    const cambios = proyecto.cambios || [];
+    const cambiosPendientes = cambios.filter(c =>
         c && ['Pendiente', 'En análisis'].includes(c.estado));
     const requisitos = proyecto.requisitos || [];
     const aprobado = typeof esRequisitoAprobado === 'function'
@@ -35,38 +43,39 @@ function evaluarChecklistCierre(p) {
     const requisitosPendientes = requisitos.filter(r => !aprobado(r));
     const lecciones = proyecto.lecciones || [];
 
+    const item = (clave, etiqueta, estado, detalle) => ({ clave, etiqueta, estado, ok: estado === 'ok', detalle });
+
     return [
-        {
-            clave: 'procesos', etiqueta: 'Procesos PMBOK completados',
-            ok: procesos.length > 0 && procesosCompletados === procesos.length,
-            detalle: `${procesosCompletados} de ${procesos.length}`
-        },
-        {
-            clave: 'entregables', etiqueta: 'Entregables aceptados',
-            ok: entregables.every(e => e.completado || (Number(e.progreso) || 0) >= 100),
-            detalle: entregables.length ? `${entregablesAceptados} de ${entregables.length}` : 'Sin entregables registrados'
-        },
-        {
-            clave: 'requisitos', etiqueta: 'Requisitos aprobados',
-            ok: requisitosPendientes.length === 0,
-            detalle: requisitos.length ? `${requisitos.length - requisitosPendientes.length} de ${requisitos.length}` : 'Sin requisitos registrados'
-        },
-        {
-            clave: 'cambios', etiqueta: 'Solicitudes de cambio resueltas',
-            ok: cambiosPendientes.length === 0,
-            detalle: cambiosPendientes.length ? `${cambiosPendientes.length} pendiente(s)` : 'Sin cambios pendientes'
-        },
-        {
-            clave: 'riesgos', etiqueta: 'Riesgos cerrados, mitigados o aceptados',
-            ok: riesgosAbiertos.length === 0,
-            detalle: riesgosAbiertos.length ? `${riesgosAbiertos.length} abierto(s)` : 'Sin riesgos abiertos'
-        },
-        {
-            clave: 'lecciones', etiqueta: 'Lecciones aprendidas registradas',
-            ok: lecciones.length > 0,
-            detalle: `${lecciones.length} registrada(s)`
-        }
+        item('procesos', 'Procesos PMBOK completados',
+            procesos.length === 0 ? 'sin_datos' : (procesosCompletados === procesos.length ? 'ok' : 'pendiente'),
+            procesos.length ? `${procesosCompletados} de ${procesos.length}` : 'Sin procesos registrados'),
+        item('entregables', 'Entregables aceptados',
+            entregables.length === 0 ? 'sin_datos' : (entregablesAceptados === entregables.length ? 'ok' : 'pendiente'),
+            entregables.length ? `${entregablesAceptados} de ${entregables.length}` : 'Sin entregables registrados'),
+        item('requisitos', 'Requisitos aprobados',
+            requisitos.length === 0 ? 'sin_datos' : (requisitosPendientes.length ? 'pendiente' : 'ok'),
+            requisitos.length ? `${requisitos.length - requisitosPendientes.length} de ${requisitos.length}` : 'Sin requisitos registrados'),
+        item('cambios', 'Solicitudes de cambio resueltas',
+            cambios.length === 0 ? 'sin_datos' : (cambiosPendientes.length ? 'pendiente' : 'ok'),
+            cambios.length ? (cambiosPendientes.length ? `${cambiosPendientes.length} pendiente(s)` : 'Todas resueltas') : 'Sin cambios registrados'),
+        item('riesgos', 'Riesgos cerrados, mitigados o aceptados',
+            riesgos.length === 0 ? 'sin_datos' : (riesgosAbiertos.length ? 'pendiente' : 'ok'),
+            riesgos.length ? (riesgosAbiertos.length ? `${riesgosAbiertos.length} abierto(s)` : 'Sin riesgos abiertos') : 'Sin riesgos registrados'),
+        item('lecciones', 'Lecciones aprendidas registradas',
+            lecciones.length ? 'ok' : 'sin_datos',
+            `${lecciones.length} registrada(s)`)
     ];
+}
+
+/** Resumen del checklist: pendientes reales y evidencias sin datos. */
+function resumirChecklistCierre(p) {
+    const checklist = evaluarChecklistCierre(p);
+    return {
+        checklist,
+        pendientes: checklist.filter(x => x.estado === 'pendiente'),
+        sinDatos: checklist.filter(x => x.estado === 'sin_datos'),
+        conEvidencia: checklist.filter(x => x.estado === 'ok')
+    };
 }
 
 function puedeGestionarCierre() {
@@ -94,23 +103,46 @@ function renderizarCierre() {
     if (!estadoEl || !listaEl || typeof proyecto === 'undefined' || !proyecto) return;
 
     const estado = normalizarEstadoProyecto(proyecto.estado);
-    const checklist = evaluarChecklistCierre(proyecto);
-    const pendientes = checklist.filter(x => !x.ok);
-    estadoEl.innerHTML = `<span class="req-badge req-badge--estado">${estado === 'cerrado' ? 'Cerrado' : (estado === 'planificado' ? 'Planificado' : 'En curso')}</span>
-        <span class="u-text-muted">${checklist.length - pendientes.length} de ${checklist.length} evidencias de cierre disponibles</span>`;
-    listaEl.innerHTML = checklist.map(item => `
-        <li class="cierre-checklist__item">
-            <span class="req-badge req-badge--${item.ok ? 'cubierto' : 'prioridad'}" aria-hidden="true">${item.ok ? 'OK' : 'Pendiente'}</span>
-            <span><strong>${item.etiqueta}</strong><span class="u-fs-11 u-text-muted">${item.detalle}</span></span>
-        </li>`).join('');
-
+    const { checklist, pendientes, sinDatos, conEvidencia } = resumirChecklistCierre(proyecto);
     const btnCerrar = document.getElementById('btnCerrarProyecto');
     const btnReabrir = document.getElementById('btnReabrirProyecto');
     const autorizado = puedeGestionarCierre();
+    const atestacionEl = document.getElementById('cierreAtestacion');
+    const atestado = !!(atestacionEl && atestacionEl.checked);
+    const requiereAtestacion = sinDatos.length > 0;
+    if (atestacionEl) {
+        atestacionEl.closest('.cierre-atestacion')?.toggleAttribute('hidden', !requiereAtestacion);
+        atestacionEl.disabled = !requiereAtestacion || estado === 'cerrado';
+        if (!requiereAtestacion) atestacionEl.checked = false;
+    }
+
+    const ETIQUETA = { ok: 'Con evidencia', pendiente: 'Pendiente', sin_datos: 'Sin datos' };
+    const TONO = { ok: 'cubierto', pendiente: 'prioridad', sin_datos: 'neutral' };
+    estadoEl.innerHTML = `<span class="req-badge req-badge--estado">${estado === 'cerrado' ? 'Cerrado' : (estado === 'planificado' ? 'Planificado' : 'En curso')}</span>
+        <span class="u-text-muted">${conEvidencia.length} con evidencia · ${pendientes.length} pendiente(s) · ${sinDatos.length} sin datos</span>`;
+    listaEl.innerHTML = checklist.map(item => `
+        <li class="cierre-checklist__item">
+            <span class="req-badge req-badge--${TONO[item.estado] || 'neutral'}" aria-hidden="true">${ETIQUETA[item.estado] || item.estado}</span>
+            <span><strong>${item.etiqueta}</strong><span class="u-fs-11 u-text-muted">${item.detalle}</span></span>
+        </li>`).join('');
+
+    // Motivos visibles por los que el cierre está bloqueado.
+    const motivos = [];
+    if (!autorizado) motivos.push('requiere permiso de aprobación (CCB)');
+    if (estado === 'cerrado') motivos.push('el proyecto ya está cerrado');
+    if (pendientes.length) motivos.push(`${pendientes.length} evidencia(s) pendiente(s): ${pendientes.map(x => x.etiqueta).join(', ')}`);
+    if (requiereAtestacion && !atestado) motivos.push('falta la atestación del responsable para las evidencias sin datos');
+    const motivoEl = document.getElementById('cierreMotivos');
+    if (motivoEl) {
+        motivoEl.textContent = estado === 'cerrado'
+            ? 'Proyecto cerrado. La reapertura requiere permiso del CCB y queda registrada.'
+            : (motivos.length ? `Cierre bloqueado: ${motivos.join(' · ')}.` : 'Listo para cerrar: todas las evidencias están cubiertas o atestadas.');
+        motivoEl.dataset.tone = motivos.length ? 'warn' : 'ok';
+    }
+
     if (btnCerrar) {
-        btnCerrar.disabled = !autorizado || estado === 'cerrado' || pendientes.length > 0;
-        btnCerrar.title = !autorizado ? 'Requiere permiso de aprobación (CCB)'
-            : (pendientes.length ? 'Completa las evidencias pendientes antes de cerrar' : 'Cerrar proyecto');
+        btnCerrar.disabled = motivos.length > 0;
+        btnCerrar.title = motivos.length ? `Cierre bloqueado: ${motivos.join(' · ')}` : 'Cerrar proyecto';
     }
     if (btnReabrir) {
         btnReabrir.disabled = !autorizado || estado !== 'cerrado';
@@ -124,10 +156,16 @@ function cerrarProyecto() {
         mostrarToast('Solo el CCB puede cerrar el proyecto', 'error');
         return;
     }
-    const checklist = evaluarChecklistCierre(proyecto);
-    const pendientes = checklist.filter(x => !x.ok);
+    const { pendientes, sinDatos } = resumirChecklistCierre(proyecto);
     if (pendientes.length) {
         mostrarToast(`Faltan ${pendientes.length} evidencia(s): ${pendientes.map(x => x.etiqueta).join(', ')}`, 'error');
+        return;
+    }
+    const atestacionEl = document.getElementById('cierreAtestacion');
+    const atestado = !!(atestacionEl && atestacionEl.checked);
+    if (sinDatos.length && !atestado) {
+        mostrarToast('Atestigua las evidencias sin datos antes de cerrar', 'error');
+        if (atestacionEl) atestacionEl.focus();
         return;
     }
     const aprobadoInput = document.getElementById('cierreAprobadoPor');
@@ -142,11 +180,16 @@ function cerrarProyecto() {
     if (!confirm(`Se cerrará "${proyecto.nombre}". La bitácora conservará el checklist y la aprobación. ¿Continuar?`)) return;
 
     const antes = { estado: normalizarEstadoProyecto(proyecto.estado), fechaCierre: proyecto.fechaCierre || null };
+    const checklist = evaluarChecklistCierre(proyecto);
+    const fecha = new Date().toISOString().slice(0, 10);
     const cierre = {
-        fecha: new Date().toISOString().slice(0, 10),
+        fecha,
         aprobadoPor,
         observaciones: (document.getElementById('cierreObservaciones') || {}).value?.trim() || '',
-        checklist
+        checklist,
+        atestacion: sinDatos.length
+            ? { responsable: aprobadoPor, fecha, evidencias: sinDatos.map(x => x.clave) }
+            : null
     };
     proyecto.estado = 'cerrado';
     proyecto.fechaCierre = cierre.fecha;
@@ -168,9 +211,12 @@ function reabrirProyecto() {
     const usuario = (typeof AuthSystem !== 'undefined' && AuthSystem && typeof AuthSystem.getCurrentUser === 'function')
         ? AuthSystem.getCurrentUser() : null;
     const reabiertoPor = (usuario && (usuario.nombre || usuario.email)) || 'No indicado';
+    const fecha = new Date().toISOString().slice(0, 10);
     proyecto.estado = 'en_curso';
     if (proyecto.cierre && typeof proyecto.cierre === 'object') {
-        proyecto.cierre.reapertura = { fecha: new Date().toISOString().slice(0, 10), por: reabiertoPor };
+        proyecto.cierre.reapertura = { fecha, por: reabiertoPor };
+        proyecto.cierre.historial = Array.isArray(proyecto.cierre.historial) ? proyecto.cierre.historial : [];
+        proyecto.cierre.historial.push({ accion: 'reapertura', fecha, por: reabiertoPor });
     }
     if (typeof registrarBitacora === 'function') registrarBitacora('proyecto', proyecto.id, 'reabrir', antes, { estado: 'en_curso', reabiertoPor });
     guardarProyecto();
@@ -180,6 +226,7 @@ function reabrirProyecto() {
 
 window.normalizarEstadoProyecto = normalizarEstadoProyecto;
 window.evaluarChecklistCierre = evaluarChecklistCierre;
+window.resumirChecklistCierre = resumirChecklistCierre;
 window.inicializarCierre = inicializarCierre;
 window.renderizarCierre = renderizarCierre;
 window.cerrarProyecto = cerrarProyecto;

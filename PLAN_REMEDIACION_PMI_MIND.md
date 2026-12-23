@@ -61,10 +61,11 @@
 - [ ] Mostrar «Fecha real: No registrada» en el Gantt y bloquear 100 % sin fecha real.
 
 ### F-04 · Cierre por vacuidad
-- [ ] Checklist: «Sin datos»/«No aplica» cuando no hay registros (no OK automático).
-- [ ] Atestación explícita del responsable/CCB para cerrar sin pendientes.
-- [ ] Botón deshabilitado con motivos visibles; habilitado exige aprobación con aprobador y fecha.
-- [ ] Reapertura con traza. Pruebas: proyecto vacío, con pendientes y todo cumplido.
+- [x] Checklist con estados «Con evidencia / Pendiente / Sin datos» (sin datos no es OK).
+- [x] Atestación explícita del responsable/CCB para cerrar con evidencias sin datos.
+- [x] Botón deshabilitado con motivos visibles; habilitado exige aprobación con aprobador y fecha.
+- [x] Reapertura con traza (`cierre.reapertura`, `cierre.historial` y bitácora). Probado: proyecto vacío, con pendientes y todo cumplido.
+- [ ] Sustituir `confirm()` por modal in-app (fase F-14).
 
 ### F-05 · Probabilidad de éxito con BAC = 0
 - [ ] Sin BAC o sin AC/EV → «Sin base de pronóstico» (no 70,9 %).
@@ -96,7 +97,7 @@
 
 ## 3. Estado de esta fase (P0.1)
 
-**Hallazgos:** F-02 (corregido), F-03 (corregido), F-06 (parcial).
+**Hallazgos:** F-02 (corregido), F-03 (corregido), F-06 (parcial), F-04 (corregido).
 
 **Archivos:** `js/core/evm.js`, `js/core/portafolio.js`, `js/panels/gantt.js`, `js/panels/panel-salud.js`, `test/tests.js`.
 

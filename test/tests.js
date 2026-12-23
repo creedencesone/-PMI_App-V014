@@ -690,6 +690,19 @@ QUnit.test('los estados heredados se normalizan al ciclo de vida del proyecto', 
     assert.strictEqual(normalizarEstadoProyecto(undefined), 'en_curso');
 });
 
+QUnit.test('el checklist de cierre distingue pendiente de sin datos', assert => {
+    const vacio = evaluarChecklistCierre({});
+    assert.true(vacio.every(x => x.estado === 'sin_datos'), 'proyecto vacío: todo sin datos');
+    assert.true(vacio.every(x => !x.ok), 'sin datos no cuenta como evidencia');
+    const resumenVacio = resumirChecklistCierre({});
+    assert.strictEqual(resumenVacio.pendientes.length, 0);
+    assert.strictEqual(resumenVacio.sinDatos.length, vacio.length);
+    const mixto = resumirChecklistCierre({ cambios: [{ estado: 'Pendiente' }], lecciones: [{ titulo: 'x' }] });
+    assert.deepEqual(mixto.pendientes.map(x => x.clave), ['cambios']);
+    assert.strictEqual(mixto.sinDatos.length, vacio.length - 2, 'el resto sigue sin datos');
+    assert.deepEqual(mixto.conEvidencia.map(x => x.clave), ['lecciones']);
+});
+
 QUnit.test('el cierre solo se habilita con evidencia verificable', assert => {
     const base = {
         procesos: [{ id: 1, completado: true }],

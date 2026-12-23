@@ -2015,10 +2015,12 @@ function filtrarSidebar(q) {
         <div id="cierreEstado" class="req-toolbar" aria-live="polite"></div>
         <h3 id="cierreChecklistTitulo" class="u-mt-24">Evidencias de cierre</h3>
         <ul id="checklistCierre" class="cierre-checklist"></ul>
+        <p id="cierreMotivos" class="cierre-motivos" aria-live="polite"></p>
         <div class="form-row">
             <div class="form-group"><label for="cierreAprobadoPor">Aprobado por</label><input type="text" id="cierreAprobadoPor" placeholder="Nombre y cargo del aprobador"></div>
             <div class="form-group"><label for="cierreObservaciones">Observaciones de cierre</label><textarea id="cierreObservaciones" rows="3" placeholder="Resumen de entrega, desviaciones y aceptación"></textarea></div>
         </div>
+        <label class="cierre-atestacion" hidden><input type="checkbox" id="cierreAtestacion" onchange="renderizarCierre()"> Atestiguo que las evidencias «sin datos» no aplican al proyecto y asumo el cierre como responsable/CCB.</label>
         <button type="button" class="btn btn-primary" id="btnCerrarProyecto" onclick="cerrarProyecto()">Cerrar proyecto</button>
     </div>
     <div id="panelLecciones" class="panel hidden">
@@ -2923,7 +2925,7 @@ function filtrarSidebar(q) {
     <script src="js/panels/organigrama.js?v=20261121l"></script>
     <script src="js/panels/requisitos.js?v=20261221b"></script>
     <script src="js/panels/entregables.js?v=20261222e"></script>
-    <script src="js/panels/cierre.js?v=20261221a"></script>
+    <script src="js/panels/cierre.js?v=20261223b"></script>
     <script src="js/core/permisos.js?v=20261121l"></script>
     <script src="js/core/calidad.js?v=20261121l"></script>
     <script src="js/panels/panel-calidad.js?v=20261121l"></script>

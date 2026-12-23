@@ -1,4 +1,4 @@
-const CACHE = 'pmi-mind-v72';
+const CACHE = 'pmi-mind-v73';
 const PRECACHE_URLS = [
     // BEGIN GENERATED PRECACHE
     '/',
@@ -44,6 +44,7 @@ const PRECACHE_URLS = [
     '/js/panels/beneficios-cambios-lecciones.js?v=20261121l',
     '/js/panels/carga-trabajo.js?v=20261121l',
     '/js/panels/cierre.js?v=20261221a',
+    '/js/panels/cierre.js?v=20261223b',
     '/js/panels/compartir.js?v=20261121l',
     '/js/panels/comunicaciones.js?v=20261121l',
     '/js/panels/edt-panel.js?v=20261121l',
