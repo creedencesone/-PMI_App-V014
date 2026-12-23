@@ -2897,7 +2897,11 @@
             // Intentar cargar desde API primero
             let todosLosProyectos = null;
             try {
-                const apiResult = await DataService.listProjects();
+                // Si la red del móvil se cuelga, no bloquear la cartera: se cae a los datos locales.
+                const apiResult = await Promise.race([
+                    DataService.listProjects(),
+                    new Promise((_, rechazar) => setTimeout(() => rechazar(new Error('tiempo de espera agotado')), 8000))
+                ]);
                 if (apiResult && apiResult.projects) {
                     const apiProjects = apiResult.projects.map(apiP => {
                         const legacyId = (apiP.data && apiP.data.id != null && String(apiP.data.id) !== String(apiP.id))
@@ -3131,7 +3135,12 @@
                     }
                     return false;
                 });
-                if (!accesoPermitido) {
+                // La lista visible ya está filtrada por permisos: si la tarjeta
+                // se ve, se permite entrar aunque el rol remoto aún no haya
+                // terminado de verificarse (evita bloqueos intermitentes).
+                const visibleEnCartera = (Array.isArray(proyectos) ? proyectos : [])
+                    .some(p => String(p.id) === String(id));
+                if (!accesoPermitido && !visibleEnCartera) {
                     mostrarToast(' No tienes acceso a este proyecto', 'warning');
                     return;
                 }

@@ -124,7 +124,12 @@
     // Intentar cargar desde API primero (solo si hay token, para no pisar datos locales)
     if (idEsValido && typeof DataService !== 'undefined' && DataService.getToken()) {
         try {
-            const apiResult = await DataService.getProject(idRaw);
+            // Con la red caída o lenta, no dejar la entrada al proyecto colgada:
+            // tras 10 s se sigue con la copia local.
+            const apiResult = await Promise.race([
+                DataService.getProject(idRaw),
+                new Promise((_, rechazar) => setTimeout(() => rechazar(new Error('tiempo de espera agotado')), 10000))
+            ]);
             if (apiResult && apiResult.project && apiResult.project.data
                 && !(typeof DataService.isProjectDeleted === 'function' && DataService.isProjectDeleted(String(apiResult.project.id)))) {
                 const apiProyecto = { ...apiResult.project.data, id: apiResult.project.id, _fromApi: true };
