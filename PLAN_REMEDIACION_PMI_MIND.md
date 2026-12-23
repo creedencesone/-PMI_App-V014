@@ -68,11 +68,11 @@
 - [ ] Sustituir `confirm()` por modal in-app (fase F-14).
 
 ### F-05 · Probabilidad de éxito con BAC = 0
-- [ ] Sin BAC o sin AC/EV → «Sin base de pronóstico» (no 70,9 %).
+- [x] Sin BAC, sin EAC o sin salud calculable → «Sin base de pronóstico» (no 70,9 %); CPI/SPI muestran «Sin datos».
 
 ### F-07 · Exportar = backup JSON
-- [ ] «Backup» separado (JSON, aviso y restauración) de «Informe» (PDF/Excel/CSV con filtros, corte, fuentes y metadatos).
-- [ ] El informe ejecutivo incluye estado, avance, variación, pronóstico, riesgos, problemas, cambios, calidad y lecciones.
+- [x] «Backup» separado (JSON con aviso) y «Restaurar» desde archivo, distinto de «Informe» (PDF imprimible y CSV con corte, fuentes y metadatos).
+- [x] El informe ejecutivo incluye estado, avance, variación, pronóstico, riesgos, problemas, cambios, calidad y lecciones (o «Sin datos»).
 
 ### F-08 / F-13 · Almacenamiento e IDs
 - [x] Deduplicación al cargar la cartera y remapeo de ids al sincronizar.
@@ -97,7 +97,7 @@
 
 ## 3. Estado de esta fase (P0.1)
 
-**Hallazgos:** F-02 (corregido), F-03 (corregido), F-06 (parcial), F-04 (corregido).
+**Hallazgos:** F-02 (corregido), F-03 (corregido), F-04 (corregido), F-05 (corregido), F-06 (parcial), F-07 (corregido).
 
 **Archivos:** `js/core/evm.js`, `js/core/portafolio.js`, `js/panels/gantt.js`, `js/panels/panel-salud.js`, `test/tests.js`.
 

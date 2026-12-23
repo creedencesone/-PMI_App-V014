@@ -230,13 +230,17 @@ function actualizarInformeCompleto() {
     }).join('');
 
     // 4. INFORME DE PRONÓSTICO
-    document.getElementById('infForecastCPI').innerHTML = CPI.toFixed(2);
-    document.getElementById('infForecastSPI').innerHTML = SPI.toFixed(2);
+    document.getElementById('infForecastCPI').innerHTML = CPI == null ? 'Sin datos' : CPI.toFixed(2);
+    document.getElementById('infForecastSPI').innerHTML = SPI == null ? 'Sin datos' : SPI.toFixed(2);
     document.getElementById('infForecastEAC').innerHTML = EAC === null || !isFinite(EAC)
         ? 'Sin base de pronóstico'
         : fmtMon(EAC);
-    let probExito = Math.max(0, Math.min(100, (saludGeneral * 0.6 + (EAC !== null && isFinite(EAC) ? (1 - (EAC - BAC) / (BAC || 1)) * 100 * 0.4 : 0))));
-    document.getElementById('infForecastProb').innerHTML = fmtPct(probExito);
+    // Sin BAC, sin EAC o sin salud calculable no hay probabilidad de éxito que dar.
+    const hayBasePronostico = EAC !== null && isFinite(EAC) && Number(BAC) > 0 && saludGeneral != null;
+    const probExito = hayBasePronostico
+        ? Math.max(0, Math.min(100, (saludGeneral * 0.6 + (1 - (EAC - BAC) / BAC) * 100 * 0.4)))
+        : null;
+    document.getElementById('infForecastProb').innerHTML = probExito == null ? 'Sin base de pronóstico' : fmtPct(probExito);
 
     // 5. INFORME DE EXCEPCIÓN
     let umbralCPI = 0.8;

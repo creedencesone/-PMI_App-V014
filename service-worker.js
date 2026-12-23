@@ -1,4 +1,4 @@
-const CACHE = 'pmi-mind-v73';
+const CACHE = 'pmi-mind-v74';
 const PRECACHE_URLS = [
     // BEGIN GENERATED PRECACHE
     '/',
@@ -57,6 +57,7 @@ const PRECACHE_URLS = [
     '/js/panels/ia-analisis.js?v=20261121l',
     '/js/panels/import-export.js?v=20261121l',
     '/js/panels/importar-contrato-ia.js?v=20261219d',
+    '/js/panels/informe-ejecutivo.js?v=20261223c',
     '/js/panels/logistica-3d.js?v=20261121l',
     '/js/panels/manual.js?v=20261121l',
     '/js/panels/materiales.js?v=20261121l',

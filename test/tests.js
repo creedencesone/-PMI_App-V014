@@ -19,7 +19,7 @@ if (typeof window === "undefined") {
     const path = process.getBuiltinModule("path");
     const vm = process.getBuiltinModule("vm");
     const base = path.join(process.cwd(), "js");
-    ["core/dates.js", "core/csv.js", "core/whatif.js", "core/evm.js", "core/finance.js", "core/wbs.js", "core/audit.js", "core/ui.js", "core/collections.js", "core/contrato-ia.js", "services/LocalAIService.js", "core/agentes.js", "panels/organigrama.js", "panels/gantt.js", "panels/carga-trabajo.js", "panels/panel-salud.js", "panels/panel-informe.js", "panels/financiero-monedas.js", "panels/montecarlo.js", "panels/riesgos.js", "panels/scrum.js", "core/linea-base.js", "core/raci.js", "panels/cierre.js", "core/permisos.js", "core/portafolio.js", "core/calidad.js", "core/alertas.js", "core/nivelacion.js", "panels/import-export.js", "panels/requisitos.js", "panels/beneficios-cambios-lecciones.js", "panels/entregables.js"].forEach(f => {
+    ["core/dates.js", "core/csv.js", "core/whatif.js", "core/evm.js", "core/finance.js", "core/wbs.js", "core/audit.js", "core/ui.js", "core/collections.js", "core/contrato-ia.js", "services/LocalAIService.js", "core/agentes.js", "panels/organigrama.js", "panels/gantt.js", "panels/carga-trabajo.js", "panels/panel-salud.js", "panels/panel-informe.js", "panels/financiero-monedas.js", "panels/montecarlo.js", "panels/riesgos.js", "panels/scrum.js", "core/linea-base.js", "core/raci.js", "panels/cierre.js", "core/permisos.js", "core/portafolio.js", "core/calidad.js", "core/alertas.js", "core/nivelacion.js", "panels/import-export.js", "panels/requisitos.js", "panels/beneficios-cambios-lecciones.js", "panels/entregables.js", "panels/informe-ejecutivo.js"].forEach(f => {
         vm.runInThisContext(fs.readFileSync(path.join(base, f), "utf8"), { filename: f });
     });
 }
@@ -1997,4 +1997,25 @@ QUnit.test('syncAllProjects remapea al proyecto existente en vez de crear otro',
         assert.strictEqual(r.estado, 'remapped');
         assert.strictEqual(r.guardado, 'srv-1', 'persiste el id remapeado');
     });
+});
+
+QUnit.test('el informe ejecutivo declara «Sin datos» en vez de ceros', assert => {
+    const vacio = datosInformeEjecutivo({ nombre: 'Vacío', monedaBase: 'EUR', elementosGantt: [] });
+    assert.strictEqual(vacio.evm.CPI, null, 'sin coste no hay CPI');
+    assert.strictEqual(vacio.evm.EAC, null, 'sin CPI no hay pronóstico');
+    assert.strictEqual(vacio.metadatos.fechaCorte.length, 10, 'fecha de corte YYYY-MM-DD');
+    const filas = filasInformeEjecutivo(vacio);
+    assert.strictEqual(filas.find(f => f[1] === 'CPI')[2], 'Sin datos');
+    assert.strictEqual(filas.find(f => f[1] === 'EAC (pronóstico)')[2], 'Sin datos');
+    assert.true(filas.some(f => f[0] === 'Metadatos' && f[1] === 'Fecha de corte'), 'metadatos en el informe');
+
+    const conDatos = datosInformeEjecutivo({
+        nombre: 'Con datos', monedaBase: 'EUR',
+        riesgos: [{ nombre: 'R1', probabilidad: 5, impacto: 4, estado: 'abierto' }],
+        cambios: [{ estado: 'Pendiente', descripcion: 'C1' }],
+        lecciones: [{ titulo: 'L1' }]
+    });
+    assert.strictEqual(conDatos.resumen.riesgos.criticos, 1, 'riesgo 5×4 = crítico');
+    assert.strictEqual(conDatos.resumen.cambios.pendientes, 1);
+    assert.true(conDatos.leccionesLista.includes('L1'));
 });
