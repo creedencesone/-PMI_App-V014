@@ -91,14 +91,14 @@ QUnit.test('calcularCPI', assert => {
     assert.equal(calcularCPI(100, 80), 1.25, 'EV=100, AC=80 → CPI=1.25');
     assert.equal(calcularCPI(100, 100), 1, 'EV=100, AC=100 → CPI=1.0');
     assert.equal(calcularCPI(80, 100), 0.8, 'EV=80, AC=100 → CPI=0.8');
-    assert.equal(calcularCPI(100, 0), Infinity, 'AC=0 → Infinity');
-    assert.equal(calcularCPI(0, 0), 1, 'EV=0, AC=0 → 1');
+    assert.strictEqual(calcularCPI(100, 0), null, 'AC=0 → sin datos (null), nunca Infinity');
+    assert.strictEqual(calcularCPI(0, 0), null, 'EV=0, AC=0 → sin datos');
 });
 
 QUnit.test('calcularSPI', assert => {
     assert.equal(calcularSPI(100, 100), 1, 'EV=100, PV=100 → SPI=1.0');
     assert.equal(calcularSPI(80, 100), 0.8, 'EV=80, PV=100 → SPI=0.8');
-    assert.equal(calcularSPI(100, 0), Infinity, 'PV=0 → Infinity');
+    assert.strictEqual(calcularSPI(100, 0), null, 'PV=0 → sin datos (null)');
 });
 
 QUnit.test('calcularEAC', assert => {
@@ -617,6 +617,17 @@ QUnit.test('calcularSaludGeneral es el único modelo compartido', assert => {
     const valores = { CPI: 1, SPI: 1, ROI: 20, indiceDefectos: 0, velocidadEquipo: 30, satisfaccion: 5, huellaCarbono: 0, progresoGeneral: 1 };
     assert.strictEqual(calcularSaludGeneral(valores), 100);
     assert.strictEqual(calcularSaludGeneral({ ...valores, CPI: 0, SPI: 0, progresoGeneral: 0 }), 55);
+    assert.strictEqual(calcularSaludGeneral({}), null, 'sin datos no hay salud');
+    assert.strictEqual(calcularSaludGeneral({ progresoGeneral: 1 }), null, 'solo avance no es salud');
+    assert.strictEqual(calcularSaludGeneral({ CPI: 1, SPI: 1 }), 100, 'se normaliza sobre lo disponible');
+});
+
+QUnit.test('hitoCompletado exige fecha real y fecha prevista alcanzada', assert => {
+    const hoy = new Date().toISOString().slice(0, 10);
+    assert.false(hitoCompletado({ tipo: 'hito', progreso: 100, inicio: hoy }), 'sin fecha real no está completado');
+    assert.false(hitoCompletado({ tipo: 'hito', progreso: 100, inicio: '2999-01-01', finReal: hoy }), 'fecha prevista futura no cuenta');
+    assert.false(hitoCompletado({ tipo: 'hito', progreso: 50, inicio: '2020-01-01', finReal: hoy }), 'sin 100 % no está completado');
+    assert.true(hitoCompletado({ tipo: 'hito', progreso: 100, inicio: '2020-01-01', finReal: hoy }), 'con evidencia sí');
 });
 
 QUnit.test('calcularCosteTotal convierte coste de recurso en moneda distinta', assert => {

@@ -252,7 +252,9 @@ function recalcularEdtAuto(arr) {
         hijos.forEach(h => {
             const w = Math.max(h.duracion || 0, 1);
             totalWeight += w;
-            totalProgress += (h.progreso || 0) * w;
+            // Un hito sin evidencia no aporta avance (aunque declare 100 %).
+            const avance = (h.tipo === 'hito' && typeof hitoCompletado === 'function' && !hitoCompletado(h)) ? 0 : (h.progreso || 0);
+            totalProgress += avance * w;
         });
         edt.progreso = totalWeight > 0 ? Math.round(totalProgress / totalWeight) : 0;
     });
@@ -1858,7 +1860,7 @@ function guardarNuevoElementoGantt() {
             id: Date.now(), tipo, nombre, inicio, duracion: tipo === 'hito' ? 0 : duracionDias,
             duracionOriginal: tipo === 'hito' ? 0 : duracionDias,
             tipoDuracion, duracionHoras: tipoDuracion === 'horas' ? duracion : 0,
-            progreso: tipo === 'hito' ? 100 : 0, responsable: document.getElementById('nuevoResponsable').value || '',
+            progreso: 0, responsable: document.getElementById('nuevoResponsable').value || '',
             dependeDe, recursoAsignado: recursoInfo, horasDia, costeEstimado, costeReal: 0,
             predecesores: [], requisitosIds
         };

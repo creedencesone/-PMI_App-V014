@@ -1,0 +1,114 @@
+# Plan de remediación PMI Mind (P0/P1/P2)
+
+**Fecha:** 23/12/2026 · **Alcance:** F-01…F-18 (auditoría funcional) · **Estado:** P0 en ejecución
+**Criterio:** no se avanza de fase sin validar la anterior (tests unitarios + QA de regresión + evidencia).
+
+---
+
+## 1. Plan priorizado
+
+### P0 — Bloqueantes (0–30 días)
+
+| # | Hallazgo | Trabajo | Est. | Depende de | Riesgo principal |
+|---|---|---|---|---|---|
+| 1 | F-02 / F-03 | Semántica de datos ausentes (EVM, salud, satisfacción, huella) y progreso sin hitos futuros | 4–5 d | — | Consumidores que asumen números (dashboard, informe, cierre) |
+| 2 | F-06 | Hito completado solo con fecha real/evidencia y fecha prevista alcanzada | 1–2 d | F-03 | Datos históricos con hitos al 100 % sin fecha real |
+| 3 | F-04 | Checklist de cierre con «Sin datos/No aplica», atestación y traza de cierre/reapertura | 3–4 d | F-02 | Bloquear el cierre de proyectos ya cerrados |
+| 4 | F-05 | Pronóstico: sin BAC o sin AC/EV no hay probabilidad de éxito | 1–2 d | F-02 | Informe vacío en proyectos sin costes |
+| 5 | F-07 | Separar backup (JSON, aviso y restauración) de informe (PDF/Excel/CSV con metadatos) | 2–3 d | F-05 | Confundir formatos; nombres de archivo |
+| 6 | F-12 / F-14 | Validación común crear/editar y modales in-app en lugar de `confirm()` | 3–5 d | — | Muchos puntos de llamada a `confirm()` |
+| 7 | F-01 | Navegación por fases con vistas propias (o menú de módulos) y deep links | 5–8 d | — | Reorganización amplia de UI; regresiones |
+| 8 | F-08 / F-13 | Upsert por ID, deduplicación, limpieza de backups y QuotaExceeded con aviso; UUID v4 | 3–4 d | F-13 | Pérdida de datos locales al limpiar |
+| 9 | F-09 | Seguridad de producción (RBAC servidor, cookies httpOnly, CSP, demo desactivada) | 5–10 d | Decisión «¿producción?» | Cambio de arquitectura de autenticación |
+
+### P1 — Importante (30–90 días)
+
+| # | Hallazgo | Trabajo | Est. |
+|---|---|---|---|
+| 10 | F-10 | Declarar marco (PMBOK 8: 12 principios / 8 dominios) o 6.ª/7.ª (49 procesos) y alinear catálogo y manual | 1–2 d |
+| 11 | F-11 | Registro de decisiones, issue log, supuestos, dependencias, aceptación/handover y CCB con impacto | 8–12 d |
+| 12 | F-15 | Tipos de cambio con fecha/origen o tasas manuales validadas; «No configurado» si faltan | 1–2 d |
+
+### P2 — Robustez/escala (90–180 días)
+
+| # | Hallazgo | Trabajo | Est. |
+|---|---|---|---|
+| 13 | F-16 / F-18 | Code splitting, quitar librerías del camino crítico, virtualización y WCAG 2.2 AA | 5–8 d |
+| 14 | F-17 | i18n es/en/pt y formatos por locale | 4–6 d |
+| 15 | — | Informes programables, portafolio, nivelación, Monte Carlo integrado, API/webhooks | 10+ d |
+
+---
+
+## 2. Backlog trazable
+
+### F-02 · Indicadores sin datos mostrados como válidos
+- [x] `calcularCPI`/`calcularSPI` devuelven `null` sin denominador (nunca `Infinity` ni `1`).
+- [x] `calcularModeloEVM`: CPI/SPI ágil y clásico `null` sin datos; acotado solo si existen.
+- [x] `calcularSaludGeneral`: pondera solo componentes medidos, normaliza por peso disponible y devuelve `null` sin CPI/SPI.
+- [x] Panel de salud: CPI/SPI/EAC/TCPI/ROI/salud → «Sin datos»; satisfacción → «Sin encuestas»; huella → «Sin medición».
+- [x] Informe de KPIs con los mismos criterios.
+- [ ] Dashboard: tarjetas EVM con «Sin datos».
+
+### F-03 · Progreso general desde un hito futuro
+- [x] Regla única `hitoCompletado(h)` (100 % + fecha real + fecha prevista alcanzada).
+- [x] `progresoProyecto` (portafolio) y `calcularProgresoGeneral` (salud) usan la regla.
+- [x] El roll-up de la EDT no suma avance de hitos sin evidencia.
+- [ ] Normalizar hitos históricos al abrir el proyecto (con traza).
+
+### F-06 · Hito «Completado» sin fechas reales
+- [x] Los hitos nuevos se crean al 0 % (antes 100 %).
+- [x] No cuentan como completados sin fecha real y fecha prevista alcanzada.
+- [ ] Mostrar «Fecha real: No registrada» en el Gantt y bloquear 100 % sin fecha real.
+
+### F-04 · Cierre por vacuidad
+- [ ] Checklist: «Sin datos»/«No aplica» cuando no hay registros (no OK automático).
+- [ ] Atestación explícita del responsable/CCB para cerrar sin pendientes.
+- [ ] Botón deshabilitado con motivos visibles; habilitado exige aprobación con aprobador y fecha.
+- [ ] Reapertura con traza. Pruebas: proyecto vacío, con pendientes y todo cumplido.
+
+### F-05 · Probabilidad de éxito con BAC = 0
+- [ ] Sin BAC o sin AC/EV → «Sin base de pronóstico» (no 70,9 %).
+
+### F-07 · Exportar = backup JSON
+- [ ] «Backup» separado (JSON, aviso y restauración) de «Informe» (PDF/Excel/CSV con filtros, corte, fuentes y metadatos).
+- [ ] El informe ejecutivo incluye estado, avance, variación, pronóstico, riesgos, problemas, cambios, calidad y lecciones.
+
+### F-08 / F-13 · Almacenamiento e IDs
+- [x] Deduplicación al cargar la cartera y remapeo de ids al sincronizar.
+- [ ] Upsert por ID, limpieza de backups/versiones y QuotaExceeded con aviso y exportación previa.
+- [ ] UUID v4 para entidades nuevas.
+
+### F-12 / F-14 · Validación y modales
+- [ ] Validador común crear/editar (nombre obligatorio, rangos, fechas, ids únicos) con error inline.
+- [ ] Sustituir `confirm()` por modales in-app con foco gestionado. Ejemplo ya corregido: editar riesgo exige nombre.
+
+### F-01 · Navegación por fases
+- [ ] Mapa definitivo Inicio / Planificación / Ejecución / Monitoreo y Control / Cierre con vistas propias.
+- [ ] Deep links y ruta activa visibles.
+
+### F-09 · Seguridad
+- [ ] Decidir si es producción. RBAC en servidor, cookies httpOnly, demo desactivada, CSP.
+
+### F-10 / F-11 / F-15 … (P1)
+- [ ] Ver tabla P1.
+
+---
+
+## 3. Estado de esta fase (P0.1)
+
+**Hallazgos:** F-02 (corregido), F-03 (corregido), F-06 (parcial).
+
+**Archivos:** `js/core/evm.js`, `js/core/portafolio.js`, `js/panels/gantt.js`, `js/panels/panel-salud.js`, `test/tests.js`.
+
+**Pruebas:**
+- `npm run test:unit`: 150/150.
+- `npm run test:qa`: OK (44 paneles, 0 violaciones axe claro/oscuro, teclado OK).
+- Verificación con proyecto de prueba (sin costes reales, hito futuro al 100 %, sin encuestas ni mediciones):
+  - CPI/SPI → «Sin datos» (antes 1,00 «En objetivo»).
+  - Salud general → «Sin datos» (antes 52 % construido con ceros).
+  - Satisfacción → «Sin encuestas»; huella → «Sin medición».
+  - Progreso general → 0 % y EDT 0 % (el hito futuro no aporta).
+  - EAC → «Sin base de pronóstico».
+  - `hitoCompletado(hito futuro)` → `false`.
+
+**Limitaciones:** F-06 sigue mostrando el 100 % almacenado en la fila del Gantt (no se mutan datos históricos); falta la UI de «No registrada» y la normalización con traza. El dashboard EVM aún puede mostrar valores antiguos hasta la siguiente fase.

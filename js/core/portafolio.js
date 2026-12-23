@@ -92,6 +92,25 @@ function resumenEntregablesProyecto(p) {
     return { total, progreso, completados: lista.filter(e => e.completado).length, lista };
 }
 
+/**
+ * Un hito solo cuenta como completado con evidencia: 100 % declarado, fecha
+ * real de cierre registrada y fecha prevista ya alcanzada. Si falta algo, se
+ * trata como pendiente (un hito futuro no puede cerrar el proyecto).
+ */
+function hitoCompletado(h) {
+    if (!h || h.tipo !== 'hito') return false;
+    if ((Number(h.progreso) || 0) < 100) return false;
+    const fechaReal = h.finReal || h.fechaReal || h.fechaCierreReal;
+    if (!fechaReal) return false;
+    const prevista = String(h.inicio || '').slice(0, 10);
+    if (prevista) {
+        if (String(fechaReal).slice(0, 10) < prevista) return false;
+        const hoy = new Date().toISOString().slice(0, 10);
+        if (hoy < prevista) return false;
+    }
+    return true;
+}
+
 /** Progreso único: activities y tareas por igual, con la misma ponderación. */
 function progresoProyecto(p) {
     if (!p) return 0;
@@ -105,7 +124,7 @@ function progresoProyecto(p) {
         ? lista.reduce((s, e) => s + (Number(campo ? e[campo] : e) || 0), 0) / lista.length / 100
         : 0;
     const procesosOk = procesos.length ? procesos.filter(x => x && x.completado).length / procesos.length : 0;
-    const hitosOk = hitos.length ? hitos.filter(h => (Number(h.progreso) || 0) >= 100).length / hitos.length : 0;
+    const hitosOk = hitos.length ? hitos.filter(h => hitoCompletado(h)).length / hitos.length : 0;
     const entregablesOk = entregablesResumen.total ? entregablesResumen.progreso / 100 : 0;
     const progreso = media(actividades, 'progreso') * 0.4
         + entregablesOk * 0.3

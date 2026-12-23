@@ -74,8 +74,8 @@ function actualizarPanelSalud() {
     const modeloEVM = typeof calcularModeloEVM === 'function' ? calcularModeloEVM(proyecto) : null;
     let costeTotal = modeloEVM ? modeloEVM.BAC : calcularCosteRecursosProyecto(proyecto, esAgile);
     let costeAgileTotal = modeloEVM ? modeloEVM.costeAgileReal : 0;
-    let agileCPI = modeloEVM ? modeloEVM.agileCPI : 1;
-    let agileSPI = modeloEVM ? modeloEVM.agileSPI : 1;
+    let agileCPI = modeloEVM ? modeloEVM.agileCPI : null;
+    let agileSPI = modeloEVM ? modeloEVM.agileSPI : null;
     let agileEAC = modeloEVM ? modeloEVM.agileEAC : 0;
     let agileTendencia = 'neutral';
     const sprintsCerrados = ((proyecto.scrum && proyecto.scrum.sprints) || [])
@@ -215,8 +215,8 @@ function actualizarPanelSalud() {
     // ============================================
     let EV = 0;
     let PV = 0;
-    let CPI = 1;
-    let SPI = 1;
+    let CPI = null;   // null = sin datos (no se muestra 1,00)
+    let SPI = null;
     let EAC = null;
 
     const elemsEVM = elementosGantt.filter(e => e.tipo !== 'edt');
@@ -244,8 +244,8 @@ function actualizarPanelSalud() {
                 });
                 AC = desgloseAC.total;
             }
-            CPI = AC > 0 ? EV / AC : 1;
-            SPI = PV > 0 ? EV / PV : 1;
+            CPI = AC > 0 ? EV / AC : null;
+            SPI = PV > 0 ? EV / PV : null;
             EAC = (typeof calcularEAC === 'function') ? calcularEAC(BAC, CPI) : (CPI > 0 ? BAC / CPI : null);
             if (EAC !== null) EAC = Math.max(EAC, AC);
         } else {
@@ -253,8 +253,8 @@ function actualizarPanelSalud() {
             const progreso = calcularProgresoGeneral() / 100;
             EV = BAC * progreso;
             PV = BAC * _pctTiempo;
-            CPI = AC > 0 ? EV / AC : 1;
-            SPI = PV > 0 ? EV / PV : 1;
+            CPI = AC > 0 ? EV / AC : null;
+            SPI = PV > 0 ? EV / PV : null;
             EAC = (typeof calcularEAC === 'function') ? calcularEAC(BAC, CPI) : (CPI > 0 ? BAC / CPI : null);
             if (EAC !== null) EAC = Math.max(EAC, AC);
         }
@@ -263,22 +263,22 @@ function actualizarPanelSalud() {
         let progresoPorProcesos = procesosCompletados / totalProcesos;
         EV = BAC * progresoPorProcesos;
         PV = BAC * progresoPorProcesos;
-        CPI = AC > 0 ? EV / AC : 1;
-        SPI = 1;
+        CPI = AC > 0 ? EV / AC : null;
+        SPI = null;
         EAC = (typeof calcularEAC === 'function') ? calcularEAC(BAC, CPI) : (CPI > 0 ? BAC / CPI : null);
     }
 
-    CPI = Math.min(2, Math.max(0, CPI));
-    SPI = Math.min(2, Math.max(0, SPI));
+    CPI = CPI == null || !isFinite(CPI) ? null : Math.min(2, Math.max(0, CPI));
+    SPI = SPI == null || !isFinite(SPI) ? null : Math.min(2, Math.max(0, SPI));
 
     const ETC = EAC === null ? null : Math.max(0, EAC - AC);
     const VAC = EAC === null ? null : BAC - EAC;
-    const TCPI = (BAC - AC) > 0.01 ? (BAC - EV) / (BAC - AC) : 0;
-    const tonoIndice = (v) => v >= 0.95 ? 'ok' : (v >= 0.85 ? 'warn' : 'bad');
+    const TCPI = (BAC - AC) > 0.01 ? (BAC - EV) / (BAC - AC) : null;
+    const tonoIndice = (v) => v == null ? 'neutral' : (v >= 0.95 ? 'ok' : (v >= 0.85 ? 'warn' : 'bad'));
     const tonoPorUmbral = (v, bueno, aviso) => v >= bueno ? 'ok' : (v >= aviso ? 'warn' : 'bad');
 
-    let cpiEstadoTexto = CPI >= 0.95 ? 'En objetivo' : (CPI >= 0.85 ? 'Atención' : 'Desviado');
-    let spiEstadoTexto = SPI >= 0.95 ? 'En objetivo' : (SPI >= 0.85 ? 'Atención' : 'Desviado');
+    let cpiEstadoTexto = CPI == null ? 'Sin datos' : (CPI >= 0.95 ? 'En objetivo' : (CPI >= 0.85 ? 'Atención' : 'Desviado'));
+    let spiEstadoTexto = SPI == null ? 'Sin datos' : (SPI >= 0.95 ? 'En objetivo' : (SPI >= 0.85 ? 'Atención' : 'Desviado'));
 
     // ============================================
     // 7. OTROS INDICADORES
@@ -286,9 +286,9 @@ function actualizarPanelSalud() {
     let defectos = proyecto.defectos || 0;
     let totalEntregables = (typeof resumenEntregablesProyecto === 'function'
         ? resumenEntregablesProyecto(proyecto).total
-        : elementosGantt.filter(e => e.tipo === 'entregable').length) || 1;
-    let indiceDefectos = defectos / totalEntregables;
-    let defectosEstado = indiceDefectos <= 0.5 ? 'Excelente' : (indiceDefectos <= 2 ? 'Aceptable' : 'Alto');
+        : elementosGantt.filter(e => e.tipo === 'entregable').length) || 0;
+    let indiceDefectos = totalEntregables > 0 ? defectos / totalEntregables : null;
+    let defectosEstado = indiceDefectos == null ? 'Sin datos' : (indiceDefectos <= 0.5 ? 'Excelente' : (indiceDefectos <= 2 ? 'Aceptable' : 'Alto'));
 
     // Usar velocidad de sprints ágiles si está disponible
     let velocidadEquipo = proyecto.velocidadEquipo || 0;
@@ -299,14 +299,17 @@ function actualizarPanelSalud() {
     }
     let velocidadEstado = velocidadEquipo >= 20 ? 'Excelente' : (velocidadEquipo >= 10 ? 'Normal' : 'Por definir');
 
-    let ROI = costeTotal > 0 ? (beneficio / costeTotal) * 100 : 0;
-    let roiEstado = ROI > 0 ? 'Rentable' : (ROI > -10 ? 'Atención' : 'Pérdida');
+    let ROI = costeTotal > 0 ? (beneficio / costeTotal) * 100 : null;
+    let roiEstado = ROI == null ? 'Sin datos' : (ROI > 0 ? 'Rentable' : (ROI > -10 ? 'Atención' : 'Pérdida'));
 
-    let satisfaccion = proyecto.satisfaccionPromedio || 0;
-    let satisfaccionEstado = satisfaccion >= 4.0 ? 'Excelente' : (satisfaccion >= 3.0 ? 'Mejorable' : 'Crítica');
+    // Sin encuestas no hay valoración de satisfacción (no se marca «Crítica»).
+    const hayEncuestas = Array.isArray(proyecto.satisfacciones) && proyecto.satisfacciones.length > 0;
+    let satisfaccion = (hayEncuestas && Number(proyecto.satisfaccionPromedio) > 0) ? Number(proyecto.satisfaccionPromedio) : null;
+    let satisfaccionEstado = satisfaccion == null ? 'Sin encuestas' : (satisfaccion >= 4.0 ? 'Excelente' : (satisfaccion >= 3.0 ? 'Mejorable' : 'Crítica'));
 
-    let huellaCarbono = proyecto.huellaCarbono || 0;
-    let huellaEstado = huellaCarbono <= 50 ? 'Baja' : (huellaCarbono <= 100 ? 'Media' : 'Alta');
+    // Sin mediciones no hay huella que valorar (0 no es «Baja»).
+    let huellaCarbono = Number(proyecto.huellaCarbono) > 0 ? Number(proyecto.huellaCarbono) : null;
+    let huellaEstado = huellaCarbono == null ? 'Sin medición' : (huellaCarbono <= 50 ? 'Baja' : (huellaCarbono <= 100 ? 'Media' : 'Alta'));
 
     let beneficioProyectado = beneficio;
     let margenProyectado = precioVenta > 0 ? ((beneficio / precioVenta) * 100).toFixed(1) : 0;
@@ -317,7 +320,7 @@ function actualizarPanelSalud() {
     let progresoGeneralVal = calcularProgresoGeneral() / 100;
     let saludGeneral = typeof calcularSaludGeneral === 'function'
         ? calcularSaludGeneral({ CPI, SPI, ROI, indiceDefectos, velocidadEquipo, satisfaccion, huellaCarbono, progresoGeneral: progresoGeneralVal })
-        : 0;
+        : null;
 
     // ============================================
     // 9. ACTUALIZAR DOM
@@ -413,24 +416,24 @@ function actualizarPanelSalud() {
 
     // CPI
     let cpiValorElem = document.getElementById('cpiValor');
-    if (cpiValorElem) cpiValorElem.textContent = CPI.toFixed(2);
+    if (cpiValorElem) cpiValorElem.textContent = CPI == null ? 'Sin datos' : CPI.toFixed(2);
     let cpiEstadoElem = document.getElementById('cpiEstado');
     if (cpiEstadoElem) cpiEstadoElem.textContent = cpiEstadoTexto;
     fijarTono('evmCPICard', tonoIndice(CPI));
 
     // SPI
     let spiValorElem = document.getElementById('spiValor');
-    if (spiValorElem) spiValorElem.textContent = SPI.toFixed(2);
+    if (spiValorElem) spiValorElem.textContent = SPI == null ? 'Sin datos' : SPI.toFixed(2);
     let spiEstadoElem = document.getElementById('spiEstado');
     if (spiEstadoElem) spiEstadoElem.textContent = spiEstadoTexto;
     fijarTono('evmSPICard', tonoIndice(SPI));
 
     // ROI
     let roiValorElem = document.getElementById('roiValor');
-    if (roiValorElem) roiValorElem.textContent = ROI.toFixed(1) + '%';
+    if (roiValorElem) roiValorElem.textContent = ROI == null ? 'Sin datos' : ROI.toFixed(1) + '%';
     let roiEstadoElem = document.getElementById('roiEstado');
     if (roiEstadoElem) roiEstadoElem.textContent = roiEstado;
-    fijarTono('evmROICard', ROI > 0 ? 'ok' : (ROI > -10 ? 'warn' : 'bad'));
+    fijarTono('evmROICard', ROI == null ? 'neutral' : (ROI > 0 ? 'ok' : (ROI > -10 ? 'warn' : 'bad')));
 
     // Pronóstico EVM
     const _sinBase = 'Sin base de pronóstico';
@@ -444,7 +447,7 @@ function actualizarPanelSalud() {
     escribirPronostico('evmEAC', EAC);
     escribirPronostico('evmETC', ETC);
     escribirPronostico('evmVAC', VAC);
-    escribirTexto('evmTCPI', (BAC - AC) > 0.01 ? TCPI.toFixed(2) : '—');
+    escribirTexto('evmTCPI', TCPI == null ? '—' : TCPI.toFixed(2));
     const escenariosBody = document.getElementById('evmEscenariosBody');
     if (escenariosBody && typeof calcularEscenariosEAC === 'function') {
         const escenarios = calcularEscenariosEAC(BAC, AC, EV, PV, CPI, SPI);
@@ -464,11 +467,11 @@ function actualizarPanelSalud() {
     const vacEl = document.getElementById('evmVAC');
     if (vacEl && vacEl.parentElement) vacEl.parentElement.dataset.tone = VAC === null ? 'neutral' : (VAC >= 0 ? 'ok' : 'bad');
     const tcpiEl = document.getElementById('evmTCPI');
-    if (tcpiEl && tcpiEl.parentElement) tcpiEl.parentElement.dataset.tone = TCPI <= 1 ? 'ok' : (TCPI <= 1.1 ? 'warn' : 'bad');
+    if (tcpiEl && tcpiEl.parentElement) tcpiEl.parentElement.dataset.tone = TCPI == null ? 'neutral' : (TCPI <= 1 ? 'ok' : (TCPI <= 1.1 ? 'warn' : 'bad'));
 
     // Defectos
     let defectosValorElem = document.getElementById('defectosValor');
-    if (defectosValorElem) defectosValorElem.innerHTML = indiceDefectos.toFixed(1);
+    if (defectosValorElem) defectosValorElem.innerHTML = indiceDefectos == null ? 'Sin datos' : indiceDefectos.toFixed(1);
     let defectosEstadoElem = document.getElementById('defectosEstado');
     if (defectosEstadoElem) defectosEstadoElem.innerHTML = defectosEstado;
 
@@ -480,20 +483,20 @@ function actualizarPanelSalud() {
 
     // Satisfacción
     let satisfaccionValorElem = document.getElementById('satisfaccionValor');
-    if (satisfaccionValorElem) satisfaccionValorElem.innerHTML = satisfaccion.toFixed(1);
+    if (satisfaccionValorElem) satisfaccionValorElem.innerHTML = satisfaccion == null ? 'Sin datos' : satisfaccion.toFixed(1);
     let satisfaccionEstadoElem = document.getElementById('satisfaccionEstado');
     if (satisfaccionEstadoElem) satisfaccionEstadoElem.innerHTML = satisfaccionEstado;
 
     // Huella
     let huellaValorElem = document.getElementById('huellaValor');
-    if (huellaValorElem) huellaValorElem.innerHTML = huellaCarbono;
+    if (huellaValorElem) huellaValorElem.innerHTML = huellaCarbono == null ? 'Sin datos' : huellaCarbono;
     let huellaEstadoElem = document.getElementById('huellaEstado');
     if (huellaEstadoElem) huellaEstadoElem.innerHTML = huellaEstado;
 
     // Salud general
     let saludGeneralPMBOKElem = document.getElementById('saludGeneralPMBOK');
-    if (saludGeneralPMBOKElem) saludGeneralPMBOKElem.textContent = Math.round(saludGeneral) + '%';
-    fijarTono('evmVerdict', saludGeneral >= 70 ? 'ok' : (saludGeneral >= 40 ? 'warn' : 'bad'));
+    if (saludGeneralPMBOKElem) saludGeneralPMBOKElem.textContent = saludGeneral == null ? 'Sin datos' : Math.round(saludGeneral) + '%';
+    fijarTono('evmVerdict', saludGeneral == null ? 'neutral' : (saludGeneral >= 70 ? 'ok' : (saludGeneral >= 40 ? 'warn' : 'bad')));
 
     //  NUEVO: Añadir/Actualizar tarjeta de métricas ágiles en el panel de salud
     let agileCard = document.getElementById('cardAgileMetrics');
@@ -518,8 +521,11 @@ function actualizarPanelSalud() {
         if (agileSaludValor) {
             let saludAgileTexto = '';
             let saludAgileColor = '';
-            const promedioAgile = (agileSPI + agileCPI) / 2;
-            if (promedioAgile >= 0.95) {
+            const promedioAgile = (agileSPI != null && agileCPI != null) ? (agileSPI + agileCPI) / 2 : null;
+            if (promedioAgile == null) {
+                saludAgileTexto = 'Sin datos';
+                saludAgileColor = 'var(--text-muted, #9CA3AF)';
+            } else if (promedioAgile >= 0.95) {
                 saludAgileTexto = ' Excelente';
                 saludAgileColor = '#00A859';
             } else if (promedioAgile >= 0.85) {
@@ -536,15 +542,15 @@ function actualizarPanelSalud() {
         const agileSaludDetalle = document.getElementById('agileSaludDetalle');
         if (agileSaludDetalle) {
             const tendenciaTexto = agileTendencia === 'mejorando' ? ' Mejorando' : (agileTendencia === 'empeorando' ? ' Empeorando' : ' Estable');
-            agileSaludDetalle.innerHTML = `SPI: ${agileSPI.toFixed(2)} | CPI: ${agileCPI.toFixed(2)} | ${tendenciaTexto}`;
+            agileSaludDetalle.innerHTML = `SPI: ${agileSPI == null ? 'Sin datos' : agileSPI.toFixed(2)} | CPI: ${agileCPI == null ? 'Sin datos' : agileCPI.toFixed(2)} | ${tendenciaTexto}`;
         }
 
         // Actualizar también los elementos del panel AgileCostControl si existen
         const agileCPIElem = document.getElementById('agileCPI');
-        if (agileCPIElem) agileCPIElem.innerHTML = agileCPI.toFixed(2);
+        if (agileCPIElem) agileCPIElem.innerHTML = agileCPI == null ? 'Sin datos' : agileCPI.toFixed(2);
 
         const agileSPIElem = document.getElementById('agileSPI');
-        if (agileSPIElem) agileSPIElem.innerHTML = agileSPI.toFixed(2);
+        if (agileSPIElem) agileSPIElem.innerHTML = agileSPI == null ? 'Sin datos' : agileSPI.toFixed(2);
 
         const agileEACElem = document.getElementById('agileEAC');
         if (agileEACElem) agileEACElem.innerHTML = (agileEAC === null || !isFinite(agileEAC)) ? 'Sin base de pronóstico' : formatearMoneda(agileEAC);
@@ -553,17 +559,17 @@ function actualizarPanelSalud() {
     // Veredicto principal
     let saludSemaforoElem = document.getElementById('saludSemaforo');
     if (saludSemaforoElem) {
-        saludSemaforoElem.textContent = saludGeneral >= 70 ? 'Saludable' : (saludGeneral >= 40 ? 'Atención' : 'Crítico');
+        saludSemaforoElem.textContent = saludGeneral == null ? 'Sin datos' : (saludGeneral >= 70 ? 'Saludable' : (saludGeneral >= 40 ? 'Atención' : 'Crítico'));
     }
 
     let saludMensajeElem = document.getElementById('saludMensaje');
     if (saludMensajeElem) {
         if (!tieneDatosReales) {
-            saludMensajeElem.textContent = 'Sin datos de cronograma: CPI y SPI se muestran neutrales. Actualiza el Gantt para obtener métricas reales.';
+            saludMensajeElem.textContent = 'Sin datos de cronograma: CPI y SPI no son calculables. Actualiza el Gantt para obtener métricas reales.';
         } else if (esAgile && costeAgileTotal > 0) {
-            saludMensajeElem.textContent = `Modo ágil · CPI ${agileCPI.toFixed(2)} · SPI ${agileSPI.toFixed(2)} · Velocidad ${velocidadPromedioAgile} pts/sprint · Tendencia ${agileTendencia}`;
+            saludMensajeElem.textContent = `Modo ágil · CPI ${agileCPI == null ? 'Sin datos' : agileCPI.toFixed(2)} · SPI ${agileSPI == null ? 'Sin datos' : agileSPI.toFixed(2)} · Velocidad ${velocidadPromedioAgile} pts/sprint · Tendencia ${agileTendencia}`;
         } else {
-            saludMensajeElem.textContent = `CPI ${CPI.toFixed(2)} · SPI ${SPI.toFixed(2)} · ${riesgosCriticos} riesgo(s) crítico(s) · EAC ${EAC === null ? _sinBase : formatearMoneda(EAC)}`;
+            saludMensajeElem.textContent = `CPI ${CPI == null ? 'Sin datos' : CPI.toFixed(2)} · SPI ${SPI == null ? 'Sin datos' : SPI.toFixed(2)} · ${riesgosCriticos} riesgo(s) crítico(s) · EAC ${EAC === null ? _sinBase : formatearMoneda(EAC)}`;
         }
     }
 
@@ -579,7 +585,7 @@ function actualizarPanelSalud() {
     });
 
     // Actualizar KPIs
-    actualizarKPIs({ CPI, SPI, ROI, indiceDefectos, velocidadEquipo, satisfaccion, huellaCarbono, EAC, VAC, TCPI, BAC });
+    actualizarKPIs({ CPI, SPI, ROI, indiceDefectos, velocidadEquipo, satisfaccion, huellaCarbono, EAC, VAC, TCPI, BAC, AC });
 
     mostrarToast(" Panel de salud actualizado", 'success');
 }
@@ -749,7 +755,7 @@ async function exportarSaludPDF() {
 
     // 4. Progreso de HITOS
     let hitos = (proyecto.elementosGantt || []).filter(e => e.tipo === 'hito');
-    let hitosCompletados = hitos.filter(h => h.progreso === 100).length;
+    let hitosCompletados = hitos.filter(h => (typeof hitoCompletado === 'function' ? hitoCompletado(h) : h.progreso === 100)).length;
     let totalHitos = hitos.length || 1;
     let progresoHitos = hitosCompletados / totalHitos;
 
@@ -792,7 +798,7 @@ function diagnosticarProgreso() {
 
     let progHit = 0;
     if (hitos.length > 0) {
-        progHit = hitos.filter(h => h.progreso === 100).length / hitos.length;
+        progHit = hitos.filter(h => (typeof hitoCompletado === 'function' ? hitoCompletado(h) : h.progreso === 100)).length / hitos.length;
     }
 
     let progresoFinal = (progAct * 0.4) + (progEnt * 0.3) + (progProc * 0.2) + (progHit * 0.1);
@@ -822,7 +828,7 @@ function diagnosticarProgreso() {
                 </tr>
                 <tr>
                     <td class="u-p-8"><strong> Hitos:</strong></td>
-                    <td class="u-p-8">${hitos.filter(h => h.progreso === 100).length}/${hitos.length}</td>
+                    <td class="u-p-8">${hitos.filter(h => (typeof hitoCompletado === 'function' ? hitoCompletado(h) : h.progreso === 100)).length}/${hitos.length}</td>
                     <td class="u-p-8">${(progHit * 100).toFixed(0)}%</td>
                     <td class="u-p-8">Aporta: ${(progHit * 0.1 * 100).toFixed(0)}%</td>
                 </tr>
@@ -869,20 +875,20 @@ function diagnosticarProgreso() {
                     <td class="kpi-ref">${referencia}</td>
                 </tr>`;
 
-            const tonoIndice = (v) => v >= 0.95 ? 'ok' : (v >= 0.85 ? 'warn' : 'bad');
+            const tonoIndice = (v) => v == null ? 'neutral' : (v >= 0.95 ? 'ok' : (v >= 0.85 ? 'warn' : 'bad'));
             const supera = (v, limite) => v > limite ? 'warn' : 'ok';
 
             kpisBody.innerHTML = [
-                fila('CPI · coste', 'Rendimiento del coste', m.CPI.toFixed(2), m.CPI >= 0.95 ? 'En objetivo' : (m.CPI >= 0.85 ? 'Atención' : 'Desviado'), tonoIndice(m.CPI), '≥ 0,95'),
-                fila('SPI · cronograma', 'Rendimiento del plazo', m.SPI.toFixed(2), m.SPI >= 0.95 ? 'En objetivo' : (m.SPI >= 0.85 ? 'Atención' : 'Desviado'), tonoIndice(m.SPI), '≥ 0,95'),
+                fila('CPI · coste', 'Rendimiento del coste', m.CPI == null ? 'Sin datos' : m.CPI.toFixed(2), m.CPI == null ? 'Sin datos' : (m.CPI >= 0.95 ? 'En objetivo' : (m.CPI >= 0.85 ? 'Atención' : 'Desviado')), tonoIndice(m.CPI), '≥ 0,95'),
+                fila('SPI · cronograma', 'Rendimiento del plazo', m.SPI == null ? 'Sin datos' : m.SPI.toFixed(2), m.SPI == null ? 'Sin datos' : (m.SPI >= 0.95 ? 'En objetivo' : (m.SPI >= 0.85 ? 'Atención' : 'Desviado')), tonoIndice(m.SPI), '≥ 0,95'),
                 fila('EAC · pronóstico', 'Estimación a la finalización', m.EAC > 0 ? moneda(m.EAC) : 'Sin base de pronóstico', m.EAC > 0 ? (m.EAC <= (m.BAC || 0) ? 'En presupuesto' : 'Sobre coste') : 'CPI no fiable', m.EAC > 0 ? (m.EAC <= (m.BAC || 0) ? 'ok' : 'bad') : 'neutral', m.BAC > 0 ? `BAC ${moneda(m.BAC)}` : '—'),
                 fila('VAC · variación', 'Desvío esperado al cierre', m.EAC > 0 ? moneda(m.VAC) : '—', m.EAC > 0 ? (m.VAC >= 0 ? 'Holgura' : 'Déficit') : 'Sin pronóstico', m.EAC > 0 ? (m.VAC >= 0 ? 'ok' : 'bad') : 'neutral', '≥ 0'),
-                fila('TCPI · eficiencia', 'Rendimiento necesario para cerrar', (m.BAC - m.AC) > 0.01 ? m.TCPI.toFixed(2) : '—', m.TCPI <= 1 ? 'Alcanzable' : (m.TCPI <= 1.1 ? 'Exigente' : 'Inviable'), (m.BAC - m.AC) > 0.01 ? (m.TCPI <= 1 ? 'ok' : (m.TCPI <= 1.1 ? 'warn' : 'bad')) : 'neutral', '≤ 1,00'),
-                fila('ROI · retorno', 'Beneficio sobre coste', m.ROI.toFixed(1) + '%', m.ROI > 0 ? 'Rentable' : (m.ROI > -10 ? 'Atención' : 'Pérdida'), m.ROI > 0 ? 'ok' : (m.ROI > -10 ? 'warn' : 'bad'), '> 0%'),
-                fila('Defectos', 'Por entregable', m.indiceDefectos.toFixed(1), m.indiceDefectos <= 0.5 ? 'Excelente' : (m.indiceDefectos <= 2 ? 'Aceptable' : 'Alto'), m.indiceDefectos <= 0.5 ? 'ok' : (m.indiceDefectos <= 2 ? 'warn' : 'bad'), '≤ 0,5'),
+                fila('TCPI · eficiencia', 'Rendimiento necesario para cerrar', m.TCPI == null ? 'Sin datos' : m.TCPI.toFixed(2), m.TCPI == null ? 'Sin datos' : (m.TCPI <= 1 ? 'Alcanzable' : (m.TCPI <= 1.1 ? 'Exigente' : 'Inviable')), m.TCPI == null ? 'neutral' : (m.TCPI <= 1 ? 'ok' : (m.TCPI <= 1.1 ? 'warn' : 'bad')), '≤ 1,00'),
+                fila('ROI · retorno', 'Beneficio sobre coste', m.ROI == null ? 'Sin datos' : m.ROI.toFixed(1) + '%', m.ROI == null ? 'Sin datos' : (m.ROI > 0 ? 'Rentable' : (m.ROI > -10 ? 'Atención' : 'Pérdida')), m.ROI == null ? 'neutral' : (m.ROI > 0 ? 'ok' : (m.ROI > -10 ? 'warn' : 'bad')), '> 0%'),
+                fila('Defectos', 'Por entregable', m.indiceDefectos == null ? 'Sin datos' : m.indiceDefectos.toFixed(1), m.indiceDefectos == null ? 'Sin datos' : (m.indiceDefectos <= 0.5 ? 'Excelente' : (m.indiceDefectos <= 2 ? 'Aceptable' : 'Alto')), m.indiceDefectos == null ? 'neutral' : (m.indiceDefectos <= 0.5 ? 'ok' : (m.indiceDefectos <= 2 ? 'warn' : 'bad')), '≤ 0,5'),
                 fila('Velocidad', 'Puntos por sprint', String(m.velocidadEquipo), m.velocidadEquipo >= 20 ? 'Excelente' : (m.velocidadEquipo >= 10 ? 'Normal' : 'Por definir'), m.velocidadEquipo >= 20 ? 'ok' : (m.velocidadEquipo >= 10 ? 'warn' : 'neutral'), '≥ 20 pts'),
-                fila('Satisfacción', 'Stakeholders', m.satisfaccion.toFixed(1) + ' / 5', m.satisfaccion >= 4 ? 'Excelente' : (m.satisfaccion >= 3 ? 'Mejorable' : 'Crítica'), m.satisfaccion >= 4 ? 'ok' : (m.satisfaccion >= 3 ? 'warn' : 'bad'), '≥ 4,0'),
-                fila('Huella de carbono', 'kg CO₂ por entregable', String(m.huellaCarbono), m.huellaCarbono <= 50 ? 'Baja' : (m.huellaCarbono <= 100 ? 'Media' : 'Alta'), m.huellaCarbono <= 50 ? 'ok' : (m.huellaCarbono <= 100 ? 'warn' : 'bad'), '≤ 50')
+                fila('Satisfacción', 'Stakeholders', m.satisfaccion == null ? 'Sin datos' : m.satisfaccion.toFixed(1) + ' / 5', m.satisfaccion == null ? 'Sin encuestas' : (m.satisfaccion >= 4 ? 'Excelente' : (m.satisfaccion >= 3 ? 'Mejorable' : 'Crítica')), m.satisfaccion == null ? 'neutral' : (m.satisfaccion >= 4 ? 'ok' : (m.satisfaccion >= 3 ? 'warn' : 'bad')), '≥ 4,0'),
+                fila('Huella de carbono', 'kg CO₂ por entregable', m.huellaCarbono == null ? 'Sin datos' : String(m.huellaCarbono), m.huellaCarbono == null ? 'Sin medición' : (m.huellaCarbono <= 50 ? 'Baja' : (m.huellaCarbono <= 100 ? 'Media' : 'Alta')), m.huellaCarbono == null ? 'neutral' : (m.huellaCarbono <= 50 ? 'ok' : (m.huellaCarbono <= 100 ? 'warn' : 'bad')), '≤ 50')
             ].join('');
         }
 

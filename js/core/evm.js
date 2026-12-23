@@ -174,12 +174,14 @@ function calcularAC(costeTotal, elementosGantt, ahora, fechaInicio, opciones) {
     return calcularDesgloseAC(costeTotal, elementosGantt, ahora, fechaInicio, opciones).total;
 }
 
+// Sin coste real no hay índice de coste: null = «sin datos» (nunca 1,00).
 function calcularCPI(ev, ac) {
-    return ac > 0 ? ev / ac : (ev > 0 ? Infinity : 1);
+    return ac > 0 ? ev / ac : null;
 }
 
+// Sin valor planificado no hay índice de plazo: null = «sin datos».
 function calcularSPI(ev, pv) {
-    return pv > 0 ? ev / pv : (ev > 0 ? Infinity : 1);
+    return pv > 0 ? ev / pv : null;
 }
 
 /** Sin CPI fiable no hay base para pronosticar: se devuelve null, nunca BAC. */
@@ -253,22 +255,23 @@ function calcularModeloEVM(proyectoParam, opciones) {
     const puntosComp = completados.reduce((sum, s) => sum + (Number(s.puntosCompletados) || 0), 0);
     const敏捷 = 0; // marcador interno eliminado en el objeto devuelto
 
-    let agileCPI = costeAgilePlan > 0 && AC > 0 ? costeAgilePlan / AC : 1;
-    let agileSPI = puntosPlan > 0 ? puntosComp / puntosPlan : 1;
-    // El pronóstico usa el MISMO CPI que se muestra (limitado a 2).
-    agileCPI = Math.min(2, Math.max(0, isFinite(agileCPI) ? agileCPI : 1));
-    agileSPI = Math.min(2, Math.max(0, isFinite(agileSPI) ? agileSPI : 1));
+    // Índices acotados a [0, 2] solo si existen; null se conserva como «sin datos».
+    const acotar = v => (v == null || !isFinite(v)) ? null : Math.min(2, Math.max(0, v));
+    let agileCPI = costeAgilePlan > 0 && AC > 0 ? costeAgilePlan / AC : null;
+    let agileSPI = puntosPlan > 0 ? puntosComp / puntosPlan : null;
+    agileCPI = acotar(agileCPI);
+    agileSPI = acotar(agileSPI);
     const agileEAC = BAC > 0 && agileCPI > 0 ? BAC / agileCPI : null;
 
     const usaAgil = esAgile && costeAgileReal > 0;
-    let CPI = usaAgil ? agileCPI : (AC > 0 ? EV / AC : 1);
-    let SPI = usaAgil ? agileSPI : (PV > 0 ? EV / PV : 1);
+    let CPI = usaAgil ? agileCPI : (AC > 0 ? EV / AC : null);
+    let SPI = usaAgil ? agileSPI : (PV > 0 ? EV / PV : null);
     let EAC = usaAgil ? agileEAC : ((typeof calcularEAC === 'function') ? calcularEAC(BAC, CPI) : (CPI > 0 ? BAC / CPI : null));
-    let valorGanado = usaAgil ? AC * CPI : EV;
-    let valorPlanificado = usaAgil ? AC * SPI : PV;
+    let valorGanado = usaAgil && CPI != null ? AC * CPI : EV;
+    let valorPlanificado = usaAgil && SPI != null ? AC * SPI : PV;
     if (!usaAgil && EAC !== null && isFinite(EAC)) EAC = Math.max(EAC, AC);
-    CPI = Math.min(2, Math.max(0, isFinite(CPI) ? CPI : 1));
-    SPI = Math.min(2, Math.max(0, isFinite(SPI) ? SPI : 1));
+    CPI = acotar(CPI);
+    SPI = acotar(SPI);
 
     const velocidad = (typeof calcularVelocidadEquipo === 'function')
         ? calcularVelocidadEquipo(p)
@@ -305,23 +308,32 @@ function calcularEscenariosEAC(bac, ac, ev, pv, cpi, spi) {
     return { escenarios, tcpiEac, referencia };
 }
 
-/** Único modelo de salud PMBOK, compartido por panel de salud e informe. */
+/**
+ * Único modelo de salud PMBOK, compartido por panel de salud e informe.
+ * Cada componente solo puntúa si hay una medición real (null/undefined = sin
+ * dato); el resultado se normaliza sobre el peso disponible. Sin datos de
+ * rendimiento (CPI/SPI) devuelve null: no hay salud que mostrar.
+ */
 function calcularSaludGeneral(valores) {
     const v = valores || {};
-    const num = (x) => isFinite(x) ? Number(x) : 0;
-    const cpi = num(v.CPI), spi = num(v.SPI), roi = num(v.ROI);
-    const defectos = num(v.indiceDefectos), velocidad = num(v.velocidadEquipo);
-    const satisfaccion = num(v.satisfaccion), huella = num(v.huellaCarbono), progreso = num(v.progresoGeneral);
-    const total =
-        (Math.min(1, cpi) * 15) +
-        (Math.min(1, spi) * 15) +
-        (Math.min(1, roi / 20) * 10) +
-        (Math.max(0, 1 - defectos / 5) * 10) +
-        (Math.min(1, velocidad / 30) * 10) +
-        (satisfaccion / 5 * 15) +
-        (Math.max(0, 1 - huella / 200) * 10) +
-        (progreso * 15);
-    return Math.min(100, Math.max(0, total));
+    const num = x => Number(x);
+    const disponible = x => x !== null && x !== undefined && x !== '' && isFinite(Number(x));
+    const partes = [
+        { peso: 15, ok: disponible(v.CPI), valor: () => Math.min(1, Math.max(0, num(v.CPI))) },
+        { peso: 15, ok: disponible(v.SPI), valor: () => Math.min(1, Math.max(0, num(v.SPI))) },
+        { peso: 10, ok: disponible(v.ROI), valor: () => Math.min(1, Math.max(0, num(v.ROI) / 20)) },
+        { peso: 10, ok: disponible(v.indiceDefectos), valor: () => Math.max(0, 1 - num(v.indiceDefectos) / 5) },
+        { peso: 10, ok: disponible(v.velocidadEquipo), valor: () => Math.min(1, num(v.velocidadEquipo) / 30) },
+        { peso: 15, ok: disponible(v.satisfaccion), valor: () => Math.min(1, Math.max(0, num(v.satisfaccion) / 5)) },
+        { peso: 10, ok: disponible(v.huellaCarbono), valor: () => Math.max(0, 1 - num(v.huellaCarbono) / 200) },
+        { peso: 15, ok: disponible(v.progresoGeneral), valor: () => Math.min(1, Math.max(0, num(v.progresoGeneral))) }
+    ];
+    if (!disponible(v.CPI) && !disponible(v.SPI)) return null;
+    const activas = partes.filter(p => p.ok);
+    const peso = activas.reduce((s, p) => s + p.peso, 0);
+    if (peso <= 0) return null;
+    const total = activas.reduce((s, p) => s + p.valor() * p.peso, 0);
+    return Math.min(100, Math.max(0, Math.round(total / peso * 10000) / 100));
 }
 
 // Asignar al window para compatibilidad legacy
