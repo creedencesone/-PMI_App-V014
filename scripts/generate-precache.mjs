@@ -16,6 +16,7 @@ const EXTRAS = [
     '/icons/icon-192.png',
     '/icons/icon-512.png',
     // Logo del sidebar (no se enlaza con <link>/<script>).
+    '/LogosWIP/WIP_LOGO.png',
     '/LogosWIP/WIP_LOGO_BLACK.png',
     // El dynamic import se sirve desde el bundle estable generado por Vite.
     '/js/services/supabaseClient.bundle.js'

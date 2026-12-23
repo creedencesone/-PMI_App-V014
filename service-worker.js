@@ -1,4 +1,4 @@
-const CACHE = 'pmi-mind-v69';
+const CACHE = 'pmi-mind-v70';
 const PRECACHE_URLS = [
     // BEGIN GENERATED PRECACHE
     '/',
@@ -87,6 +87,7 @@ const PRECACHE_URLS = [
     '/js/vendor/three/OrbitControls.js?v=20261121l',
     '/js/vendor/three/three.min.js?v=20261121l',
     '/LogosWIP/WIP_LOGO_BLACK.png',
+    '/LogosWIP/WIP_LOGO.png',
     '/manifest.json',
     '/proyecto.html',
     '/styles.css?v=20261222f',
