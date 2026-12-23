@@ -2028,3 +2028,59 @@ QUnit.test('los riesgos se validan igual al crear y al editar', assert => {
     assert.deepEqual(validarRiesgo({ nombre: 'R', probabilidad: 3, impacto: 3, impactoMonetario: -1 }), { riesgoImpactoMonetario: 'El impacto no puede ser negativo' });
     assert.deepEqual(validarRiesgo({ nombre: 'R', probabilidad: 5, impacto: 5 }), {}, 'válido');
 });
+
+QUnit.module('Almacenamiento');
+
+QUnit.test('el almacenamiento local deduplica por id, genera UUID y avisa de la cuota', assert => {
+    const fs = process.getBuiltinModule('fs');
+    const path = process.getBuiltinModule('path');
+    const vm = process.getBuiltinModule('vm');
+    const almacen = new Map();
+    let avisos = 0;
+    const contexto = {
+        console: { log() {}, warn() {} },
+        localStorage: {
+            getItem: k => almacen.has(k) ? almacen.get(k) : null,
+            setItem: (k, v) => {
+                if (String(v).includes('DEMASIADO')) { const e = new Error('lleno'); e.name = 'QuotaExceededError'; throw e; }
+                almacen.set(k, String(v));
+            },
+            removeItem: k => almacen.delete(k)
+        },
+        mostrarToast: () => { avisos++; },
+        setTimeout: () => 0
+    };
+    contexto.window = contexto;
+    const ctx = vm.createContext(contexto);
+    vm.runInContext(fs.readFileSync(path.join(process.cwd(), 'js/config.js'), 'utf8'), ctx, { filename: 'config.js' });
+    const r = JSON.parse(vm.runInContext(`(() => {
+        const lista = [
+            { id: 1, nombre: 'A', entregables: [] },
+            { id: 1, nombre: 'A', entregables: [{}, {}] },
+            { id: 2, nombre: 'B' },
+            { id: 2, nombre: 'B', elementosGantt: [1, 2, 3] }
+        ];
+        const norm = normalizarProyectos(lista);
+        const uuid = generarUUID();
+        const ok = guardarProyectosStorage(norm);
+        const guardado = JSON.parse(localStorage.getItem('pmi_proyectos'));
+        const cargado = cargarProyectosStorage();
+        const sinEspacio = guardarProyectosStorage([{ id: 3, nombre: 'DEMASIADO' }]);
+        return JSON.stringify({
+            norm: norm.length, ids: norm.map(p => p.id),
+            masCompleto: (norm.find(p => String(p.id) === '1') || {}).entregables.length,
+            uuid,
+            uuidValido: /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(uuid),
+            ok, guardado: guardado.length, cargado: cargado.length, sinEspacio
+        });
+    })()`, ctx));
+    assert.strictEqual(r.norm, 2, 'un proyecto por id');
+    assert.deepEqual(r.ids, [1, 2]);
+    assert.strictEqual(r.masCompleto, 2, 'conserva la copia más completa');
+    assert.true(r.uuidValido, 'UUID v4 válido: ' + r.uuid);
+    assert.true(r.ok, 'guarda correctamente');
+    assert.strictEqual(r.guardado, 2);
+    assert.strictEqual(r.cargado, 2);
+    assert.false(r.sinEspacio, 'la cuota agotada no pasa en silencio');
+    assert.strictEqual(avisos, 1, 'avisa al usuario');
+});

@@ -1,4 +1,4 @@
-const CACHE = 'pmi-mind-v76';
+const CACHE = 'pmi-mind-v77';
 const PRECACHE_URLS = [
     // BEGIN GENERATED PRECACHE
     '/',
@@ -16,7 +16,7 @@ const PRECACHE_URLS = [
     '/icons/icon-512.png',
     '/index.html',
     '/js/config-global.js?v=20261121l',
-    '/js/config.js?v=20261121l',
+    '/js/config.js?v=20261223f',
     '/js/core/agentes.js?v=20261221a',
     '/js/core/alertas.js?v=20261121l',
     '/js/core/audit.js?v=20261121l',
@@ -69,7 +69,7 @@ const PRECACHE_URLS = [
     '/js/panels/panel-salud.js?v=20261223a',
     '/js/panels/requisitos.js?v=20261221b',
     '/js/panels/resumen-procesos.js?v=20261121l',
-    '/js/panels/riesgos.js?v=20261223d',
+    '/js/panels/riesgos.js?v=20261223f',
     '/js/panels/scrum.js?v=20261121l',
     '/js/panels/stakeholders.js?v=20261121l',
     '/js/panels/venta-cashflow.js?v=20261121l',

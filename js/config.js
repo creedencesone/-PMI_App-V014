@@ -139,7 +139,52 @@ const STORAGE_OLD_KEYS = ['pmi_proyectos_v11', 'pmi_proyectos_v6'];
 const STORAGE_BACKUP_KEYS = ['pmi_proyectos_bkp1', 'pmi_proyectos_bkp2'];
 const STORAGE_RECOVERY_KEY = 'pmi_recovery';
 
-function cargarProyectosStorage() {
+/**
+ * Un proyecto por id: si la lista trae copias del mismo id se conserva la más
+ * completa (nunca se renombran ids en silencio).
+ */
+function normalizarProyectos(proyectos) {
+    if (!Array.isArray(proyectos)) return [];
+    const riqueza = p => (typeof DataService !== 'undefined' && typeof DataService.puntuacionProyecto === 'function')
+        ? DataService.puntuacionProyecto(p)
+        : JSON.stringify(p || {}).length;
+    const mejores = new Map();
+    proyectos.forEach(p => {
+        if (!p || p.id == null) return;
+        const clave = String(p.id);
+        const anterior = mejores.get(clave);
+        if (!anterior || riqueza(p) > riqueza(anterior)) mejores.set(clave, p);
+    });
+    return [...mejores.values()];
+}
+
+/** true si el error es de cuota de almacenamiento agotada. */
+function _esErrorCuota(e) {
+    return !!e && (e.name === 'QuotaExceededError' || e.code === 22 || e.code === 1014 || e.name === 'NS_ERROR_DOM_QUOTA_REACHED');
+}
+
+/** Avisa de la falta de espacio y ofrece exportar antes de perder datos. */
+function _avisarCuota() {
+    console.warn('[Storage] Sin espacio en localStorage');
+    if (typeof mostrarToast === 'function') mostrarToast('Sin espacio en el navegador: exporta un backup y libera datos', 'error');
+    if (typeof exportarBackupProyecto === 'function') { try { exportarBackupProyecto(); } catch { /* sin proyecto */ } }
+}
+
+/** UUID v4 para entidades nuevas (ids únicos y estables). */
+function generarUUID() {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        try { return crypto.randomUUID(); } catch { /* contexto no seguro */ }
+    }
+    const bytes = new Uint8Array(16);
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') crypto.getRandomValues(bytes);
+    else for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = [...bytes].map(b => b.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
+}
+
+function _cargarProyectosStorageCrudo() {
     let data;
     data = localStorage.getItem(STORAGE_PROYECTOS_KEY);
     if (data) {
@@ -180,18 +225,38 @@ function cargarProyectosStorage() {
     return [];
 }
 
+function cargarProyectosStorage() {
+    const proyectos = normalizarProyectos(_cargarProyectosStorageCrudo());
+    // Con la copia principal sana, las copias completas antiguas solo ocupan cuota.
+    if (proyectos.length) STORAGE_BACKUP_KEYS.forEach(k => { try { localStorage.removeItem(k); } catch { /* noop */ } });
+    return proyectos;
+}
+
 function guardarProyectosStorage(proyectos) {
-    const json = JSON.stringify(proyectos);
-    localStorage.setItem(STORAGE_PROYECTOS_KEY, json);
-    for (const bkpKey of STORAGE_BACKUP_KEYS) {
-        try { localStorage.setItem(bkpKey, json); } catch {}
-    }
+    const lista = normalizarProyectos(proyectos);
+    const json = JSON.stringify(lista);
+    const previo = localStorage.getItem(STORAGE_PROYECTOS_KEY);
     try {
-        localStorage.setItem(STORAGE_RECOVERY_KEY, JSON.stringify({
-            timestamp: Date.now(),
-            data: proyectos
-        }));
-    } catch {}
+        localStorage.setItem(STORAGE_PROYECTOS_KEY, json);
+    } catch (e) {
+        if (!_esErrorCuota(e)) throw e;
+        // Sin espacio: se liberan copias antiguas y se reintenta.
+        [...STORAGE_BACKUP_KEYS, STORAGE_RECOVERY_KEY].forEach(k => { try { localStorage.removeItem(k); } catch { /* noop */ } });
+        try {
+            localStorage.setItem(STORAGE_PROYECTOS_KEY, json);
+        } catch (e2) {
+            _avisarCuota();
+            return false;
+        }
+    }
+    // Un único backup rotativo con la versión ANTERIOR (no se triplica el tamaño).
+    STORAGE_BACKUP_KEYS.forEach(k => { try { localStorage.removeItem(k); } catch { /* noop */ } });
+    if (previo && previo !== json) {
+        try {
+            localStorage.setItem(STORAGE_RECOVERY_KEY, JSON.stringify({ timestamp: Date.now(), data: JSON.parse(previo) }));
+        } catch { /* copia opcional */ }
+    }
+    return true;
 }
 
 

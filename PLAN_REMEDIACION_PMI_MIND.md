@@ -76,8 +76,9 @@
 
 ### F-08 / F-13 · Almacenamiento e IDs
 - [x] Deduplicación al cargar la cartera y remapeo de ids al sincronizar.
-- [ ] Upsert por ID, limpieza de backups/versiones y QuotaExceeded con aviso y exportación previa.
-- [ ] UUID v4 para entidades nuevas.
+- [x] Upsert por ID (`normalizarProyectos`), un solo backup rotativo (antes 4 copias completas), limpieza de copias antiguas y QuotaExceeded con aviso + exportación.
+- [x] UUID v4 (`generarUUID`) para riesgos y acciones de mitigación, con la UI y los filtros comparando por texto.
+- [ ] UUID v4 para el resto de entidades (entregables, requisitos, cambios...) sin romper referencias.
 
 ### F-12 / F-14 · Validación y modales
 - [x] Riesgos: `validarRiesgo()` común a crear y editar (nombre obligatorio, probabilidad/impacto 1-5, importe ≥ 0) con error inline y foco en el primer campo inválido.
@@ -100,7 +101,7 @@
 
 ## 3. Estado de esta fase (P0.1)
 
-**Hallazgos:** F-01, F-02, F-03, F-04, F-05, F-07 corregidos; F-06, F-12 y F-14 parciales.
+**Hallazgos:** F-01, F-02, F-03, F-04, F-05, F-07, F-08, F-13 corregidos; F-06, F-12 y F-14 parciales.
 
 **Archivos:** `js/core/evm.js`, `js/core/portafolio.js`, `js/panels/gantt.js`, `js/panels/panel-salud.js`, `test/tests.js`.
 

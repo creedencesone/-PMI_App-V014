@@ -102,7 +102,8 @@
                 tbody.innerHTML = '<tr><td colspan="15">No hay riesgos</td></tr>'; return;
             }
             tbody.innerHTML = proyecto.riesgos.slice().sort(compararRiesgos).map(r => {
-                const id = Number(r.id) || 0;
+                const id = String(r.id);
+                const idCorto = id.length > 12 ? id.slice(0, 8) : id;
                 const nivelClass = { Crítico: 'badge-pendiente', Alto: 'badge-progreso', Medio: 'badge-pais', Bajo: 'badge-completado' }[r.nivel] || 'badge-pendiente';
                 const causaTrigger = [r.causa, r.trigger].filter(Boolean).map(escapeHtml).join(' → ') || '—';
                 const monitoreo = [
@@ -111,7 +112,7 @@
                     r.riesgoResidual ? `Residual: ${escapeHtml(r.riesgoResidual)}` : ''
                 ].filter(Boolean).join(' · ');
                 return `<tr>
-                    <td>${id}</td>
+                    <td title="${escapeHtml(id)}">${escapeHtml(idCorto)}</td>
                     <td><strong>${escapeHtml(r.nombre)}</strong></td>
                     <td>${escapeHtml(r.tipo || 'Amenaza')}</td>
                     <td>${escapeHtml(r.categoria || '-')}</td>
@@ -125,7 +126,7 @@
                     <td>${escapeHtml(normalizarEstadoRiesgo(r.estado))}</td>
                     <td>${escapeHtml(r.planAccion || '-')}</td>
                     <td>${monitoreo}</td>
-                    <td><button class="btn btn-secondary btn-small btn-icon-only" onclick="editarRiesgo(${id})" title="Editar riesgo" aria-label="Editar riesgo ${id}"><i data-feather="edit-2"></i></button><button class="btn btn-danger btn-small btn-icon-only" onclick="eliminarRiesgo(${id})" title="Eliminar riesgo" aria-label="Eliminar riesgo ${id}"><i data-feather="trash-2"></i></button></td>
+                    <td><button class="btn btn-secondary btn-small btn-icon-only" onclick="editarRiesgo('${escapeHtml(id)}')" title="Editar riesgo" aria-label="Editar riesgo ${escapeHtml(idCorto)}"><i data-feather="edit-2"></i></button><button class="btn btn-danger btn-small btn-icon-only" onclick="eliminarRiesgo('${escapeHtml(id)}')" title="Eliminar riesgo" aria-label="Eliminar riesgo ${escapeHtml(idCorto)}"><i data-feather="trash-2"></i></button></td>
                 </tr>`;
             }).join('');
         }
@@ -197,7 +198,7 @@
             let score = prob * imp;
             let nivel = nivelRiesgo(score);
             let riesgo = {
-                id: Date.now(), nombre: nombre, categoria: document.getElementById('riesgoCategoria').value,
+                id: generarUUID(), nombre: nombre, categoria: document.getElementById('riesgoCategoria').value,
                 probabilidad: prob, impacto: imp, score: score, nivel: nivel,
                 impactoMonetario: parseFloat(document.getElementById('riesgoImpactoMonetario').value) || 0,
                 respuesta: document.getElementById('riesgoRespuesta').value, estado: 'Abierto',
@@ -214,7 +215,7 @@
             let r = proyecto.riesgos.find(r => String(r.id) === String(id));
             if (!r) return;
             const modalHtml = `<div class="modal-content"><div class="modal-header"><h3> Editar Riesgo</h3><span class="close-modal" onclick="cerrarModalGeneric()">&times;</span></div>
-                <input type="hidden" id="riesgoId" value="${Number(r.id) || 0}"><div class="form-group"><label for="riesgoNombre">Nombre</label><input type="text" id="riesgoNombre" aria-label="Nombre del riesgo" value="${escapeHtml(r.nombre)}"><span class="form-error" id="err-riesgoNombre" role="alert"></span></div>
+                <input type="hidden" id="riesgoId" value="${escapeHtml(String(r.id))}"><div class="form-group"><label for="riesgoNombre">Nombre</label><input type="text" id="riesgoNombre" aria-label="Nombre del riesgo" value="${escapeHtml(r.nombre)}"><span class="form-error" id="err-riesgoNombre" role="alert"></span></div>
                 <div class="form-group"><label for="riesgoCategoria">Categoría</label><input type="text" id="riesgoCategoria" aria-label="Categoría del riesgo" value="${escapeHtml(r.categoria || '')}"></div>
                 <div class="form-row"><div class="form-group"><label for="riesgoProb">Probabilidad</label><input type="range" id="riesgoProb" aria-label="Probabilidad del riesgo" min="1" max="5" value="${Number(r.probabilidad) || 1}" oninput="document.getElementById('probVal').innerText=this.value"><span id="probVal">${Number(r.probabilidad) || 1}</span><span class="form-error" id="err-riesgoProb" role="alert"></span></div>
                 <div class="form-group"><label for="riesgoImp">Impacto</label><input type="range" id="riesgoImp" aria-label="Impacto del riesgo" min="1" max="5" value="${Number(r.impacto) || 1}" oninput="document.getElementById('impVal').innerText=this.value"><span id="impVal">${Number(r.impacto) || 1}</span><span class="form-error" id="err-riesgoImp" role="alert"></span></div></div>
@@ -230,7 +231,7 @@
         }
 
         function actualizarRiesgo() {
-            let id = parseInt(document.getElementById('riesgoId').value);
+            let id = document.getElementById('riesgoId').value;
             let idx = proyecto.riesgos.findIndex(r => String(r.id) === String(id));
             if (idx >= 0) {
                 const errores = validarRiesgo({
@@ -389,7 +390,7 @@
 
         function abrirModalNuevaAccionMitigacion() {
             const modalHtml = `<div class="modal-content"><div class="modal-header"><h3> Nueva Acción</h3><span class="close-modal" onclick="cerrarModalGeneric()">&times;</span></div>
-                <div class="form-group"><label for="accRiesgoId">Riesgo asociado</label><select id="accRiesgoId" aria-label="Riesgo asociado">${(proyecto.riesgos || []).map(r => `<option value="${Number(r.id) || 0}">${escapeHtml(r.nombre)}</option>`).join('')}</select></div>
+                <div class="form-group"><label for="accRiesgoId">Riesgo asociado</label><select id="accRiesgoId" aria-label="Riesgo asociado">${(proyecto.riesgos || []).map(r => `<option value="${escapeHtml(String(r.id))}">${escapeHtml(r.nombre)}</option>`).join('')}</select></div>
                 <div class="form-group"><label for="accFecha">Fecha</label><input type="date" id="accFecha" aria-label="Fecha de la acción" value="${new Date().toISOString().split('T')[0]}"></div>
                 <div class="form-group"><label for="accAccion">Acción tomada</label><textarea rows="2" id="accAccion" aria-label="Acción tomada"></textarea></div>
                 <div class="form-group"><label for="accResponsable">Responsable</label><input type="text" id="accResponsable" aria-label="Responsable de la acción"></div>
@@ -401,10 +402,10 @@
         }
 
         function guardarAccionMitigacion() {
-            let riesgoId = parseInt(document.getElementById('accRiesgoId').value);
-            let riesgo = proyecto.riesgos.find(r => r.id === riesgoId);
+            let riesgoId = document.getElementById('accRiesgoId').value;
+            let riesgo = proyecto.riesgos.find(r => String(r.id) === String(riesgoId));
             let accion = {
-                id: Date.now(), riesgoId: riesgoId, riesgoNombre: riesgo ? riesgo.nombre : '',
+                id: generarUUID(), riesgoId: riesgoId, riesgoNombre: riesgo ? riesgo.nombre : '',
                 fecha: document.getElementById('accFecha').value, accion: document.getElementById('accAccion').value,
                 responsable: document.getElementById('accResponsable').value, estado: document.getElementById('accEstado').value
             };
@@ -423,7 +424,7 @@
                 <td>${escapeHtml(a.accion || '-')}</td>
                 <td>${escapeHtml(a.responsable || '-')}</td>
                 <td><span class="badge-${a.estado === 'Completada' ? 'completado' : 'progreso'}">${escapeHtml(a.estado || 'Pendiente')}</span></td>
-                <td><button class="btn btn-danger btn-small btn-icon-only" onclick="eliminarAccionMitigacion(${Number(a.id) || 0})" title="Eliminar acción" aria-label="Eliminar acción de mitigación"><i data-feather="trash-2"></i></button></td>
+                <td><button class="btn btn-danger btn-small btn-icon-only" onclick="eliminarAccionMitigacion('${escapeHtml(String(a.id))}')" title="Eliminar acción" aria-label="Eliminar acción de mitigación"><i data-feather="trash-2"></i></button></td>
                 </tr>`).join('');
         }
 
@@ -431,7 +432,7 @@
             const confirmado = (typeof confirmarAccion === 'function')
                 ? await confirmarAccion({ titulo: 'Eliminar acción', mensaje: tApp('confirmar_eliminar_accion'), textoConfirmar: 'Eliminar', tono: 'peligro' })
                 : confirm(tApp('confirmar_eliminar_accion'));
-            if (confirmado) { proyecto.accionesMitigacion = proyecto.accionesMitigacion.filter(a => Number(a.id) !== Number(id)); guardarProyecto(); renderizarAccionesMitigacion(); mostrarToast(tApp('toast_eliminado'), 'success'); }
+            if (confirmado) { proyecto.accionesMitigacion = proyecto.accionesMitigacion.filter(a => String(a.id) !== String(id)); guardarProyecto(); renderizarAccionesMitigacion(); mostrarToast(tApp('toast_eliminado'), 'success'); }
         }
 
         function exportarRiesgos() {
