@@ -1,4 +1,4 @@
-const CACHE = 'pmi-mind-v80';
+const CACHE = 'pmi-mind-v81';
 const PRECACHE_URLS = [
     // BEGIN GENERATED PRECACHE
     '/',
@@ -26,7 +26,7 @@ const PRECACHE_URLS = [
     '/js/core/csv.js?v=20261121l',
     '/js/core/dates.js?v=20261121l',
     '/js/core/evm.js?v=20261223a',
-    '/js/core/finance.js?v=20261121l',
+    '/js/core/finance.js?v=20261223j',
     '/js/core/keyboard-a11y.js?v=20261121l',
     '/js/core/linea-base.js?v=20261121l',
     '/js/core/modal-a11y.js?v=20261223d',
@@ -49,7 +49,7 @@ const PRECACHE_URLS = [
     '/js/panels/edt-panel.js?v=20261223g',
     '/js/panels/entregables.js?v=20261222e',
     '/js/panels/equipo-servicios.js?v=20261223g',
-    '/js/panels/financiero-monedas.js?v=20261121l',
+    '/js/panels/financiero-monedas.js?v=20261223j',
     '/js/panels/gantt.js?v=20261223g',
     '/js/panels/garantia-viajes-avales.js?v=20261223g',
     '/js/panels/grafico-monedas.js?v=20261121l',
@@ -91,7 +91,7 @@ const PRECACHE_URLS = [
     '/LogosWIP/WIP_LOGO.png',
     '/manifest.json',
     '/proyecto.html',
-    '/styles.css?v=20261223h',
+    '/styles.css?v=20261223j',
     // END GENERATED PRECACHE
 ];
 

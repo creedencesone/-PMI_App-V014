@@ -2084,3 +2084,12 @@ QUnit.test('el almacenamiento local deduplica por id, genera UUID y avisa de la 
     assert.false(r.sinEspacio, 'la cuota agotada no pasa en silencio');
     assert.strictEqual(avisos, 1, 'avisa al usuario');
 });
+
+QUnit.module('Monedas');
+
+QUnit.test('sin tasa no se inventa ni se escribe en la configuración', assert => {
+    aBase(100, 'XYZ', 'EUR');
+    assert.true(tasasFaltantes().includes('XYZ'), 'registra la moneda sin tasa');
+    aBase(100, 'USD', 'EUR');
+    assert.false(tasasFaltantes().includes('USD'), 'una moneda con tasa no se registra');
+});

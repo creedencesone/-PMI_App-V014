@@ -392,10 +392,7 @@ async function actualizarTiposCambioAuto() {
                 }
 
                 // Guardar en caché
-                localStorage.setItem('tiposCambioCache', JSON.stringify(tiposCambio));
-                localStorage.setItem('tiposCambioFuente', provId);
-                ultimaActualizacionCambio = new Date();
-                localStorage.setItem('ultimaActualizacionCambio', ultimaActualizacionCambio.toISOString());
+                guardarTiposCambioCache(provId);
 
                 actualizarTiposCambioUI();
                 mostrarFechaUltimaActualizacion();
@@ -468,8 +465,9 @@ function probarConexionAPI() {
 function exportarTiposCambio() {
     if (!tiposCambio) return;
     let csv = 'Moneda,Tasa (1 EUR = ?),Fuente,Fecha\n';
-    const fuente = localStorage.getItem('tiposCambioFuente') || 'desconocida';
-    const fecha = new Date().toISOString().split('T')[0];
+    const fuente = getFuenteNombre().trim() || 'Sin configurar';
+    const meta = leerMetaTiposCambio();
+    const fecha = (meta.fecha || new Date().toISOString()).split('T')[0];
     for (const [moneda, tasa] of Object.entries(tiposCambio)) {
         csv += `${moneda},${tasa},${fuente},${fecha}\n`;
     }
@@ -495,7 +493,7 @@ function procesarImportTiposCambio(e) {
                 count++;
             }
         }
-        localStorage.setItem('tiposCambioCache', JSON.stringify(tiposCambio));
+        guardarTiposCambioCache('importado');
         actualizarTiposCambioUI();
         actualizarStatsMonedas();
         mostrarToast(` ${count} tasas importadas`, 'success');
@@ -520,10 +518,7 @@ function usarTiposCambioRespaldo() {
         ZMW: 22.2952, BWP: 16.3762, MUR: 54.3755
     };
 
-    localStorage.setItem('tiposCambioCache', JSON.stringify(tiposCambio));
-    localStorage.setItem('tiposCambioFuente', 'respaldo');
-    ultimaActualizacionCambio = new Date();
-    localStorage.setItem('ultimaActualizacionCambio', ultimaActualizacionCambio.toISOString());
+    guardarTiposCambioCache('respaldo');
 
     actualizarTiposCambioUI();
     mostrarFechaUltimaActualizacion();
@@ -554,17 +549,48 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
+// ------------------------------------------------------------
+// Metadatos de las tasas: fuente y fecha de la última actualización
+// ------------------------------------------------------------
+
+/** { fuente, fecha } de la última actualización de tasas (o {} si no hay). */
+function leerMetaTiposCambio() {
+    try {
+        const meta = JSON.parse(localStorage.getItem('tiposCambioMeta') || 'null');
+        if (meta && typeof meta === 'object') return meta;
+    } catch { /* datos corruptos */ }
+    const fuente = localStorage.getItem('tiposCambioFuente');
+    return fuente ? { fuente } : {};
+}
+
+/** Guarda las tasas y deja constancia de su origen y fecha. */
+function guardarTiposCambioCache(fuente) {
+    try {
+        localStorage.setItem('tiposCambioCache', JSON.stringify(tiposCambio));
+        const meta = { fuente: fuente || localStorage.getItem('tiposCambioFuente') || 'manual', fecha: new Date().toISOString() };
+        localStorage.setItem('tiposCambioMeta', JSON.stringify(meta));
+        localStorage.setItem('tiposCambioFuente', meta.fuente);
+        localStorage.setItem('ultimaActualizacionCambio', meta.fecha);
+        ultimaActualizacionCambio = new Date(meta.fecha);
+    } catch (e) {
+        if (typeof _avisarCuota === 'function') _avisarCuota(); else console.warn('[Finanzas] No se pudieron guardar las tasas', e);
+    }
+}
+
 function actualizarTiposCambioUI() {
     const container = document.getElementById('tiposCambioContainer');
     if (!container) return;
 
-    if (!tiposCambio || Object.keys(tiposCambio).length === 0) {
-        container.innerHTML = '<div class="empty-state"><div class="empty-icon"></div><p>No hay datos de tasas. Pulsa "Actualizar Tasas".</p></div>';
+    // Solo filas con una tasa real: nada de filas en blanco.
+    const entradas = Object.entries(tiposCambio || {})
+        .filter(([, tasa]) => isFinite(Number(tasa)) && Number(tasa) > 0);
+    if (!entradas.length) {
+        container.innerHTML = '<div class="empty-state"><div class="empty-icon"></div><p>No hay tasas configuradas. Pulsa "Actualizar Tasas" o añade una manualmente.</p></div>';
         return;
     }
 
     const monedasConRegion = getMonedasConRegion();
-    const rows = Object.entries(tiposCambio).map(([moneda, tasa]) => {
+    const rows = entradas.map(([moneda, tasa]) => {
         const info = monedasConRegion[moneda] || { region: 'other', nombre: moneda, flag: '' };
         const changeClass = tasa > 1 ? 'rate-high' : (tasa < 1 ? 'rate-low' : '');
         return `<tr data-moneda="${moneda}" data-region="${info.region}" data-nombre="${info.nombre.toLowerCase()}">
@@ -579,6 +605,8 @@ function actualizarTiposCambioUI() {
             </td>
         </tr>`;
     }).join('');
+    const configuradas = new Set(entradas.map(([m]) => m));
+    const sinTasa = Object.keys(typeof MONEDAS !== 'undefined' ? MONEDAS : {}).filter(m => !configuradas.has(m));
 
     container.innerHTML = `
         <table class="data-table tasas-table">
@@ -591,23 +619,39 @@ function actualizarTiposCambioUI() {
             <tbody>${rows}</tbody>
         </table>
         <div class="table-footer">
-            <span>${Object.keys(tiposCambio).length} monedas</span>
-            <span class="fuente-badge">Fuente: ${getFuenteNombre()}</span>
-        </div>`;
+            <span>${entradas.length} moneda(s) con tasa</span>
+            <span class="fuente-badge">Fuente: ${getFuenteDetalle()}</span>
+        </div>
+        ${sinTasa.length ? `<div class="tasas-sin-configurar">
+            <span>Sin tasa: ${sinTasa.join(', ')}</span>
+            <select id="nuevaMonedaTasa" aria-label="Moneda sin tasa">${sinTasa.map(m => `<option value="${m}">${m}</option>`).join('')}</select>
+            <input type="number" id="nuevaTasaValor" step="0.0001" min="0" placeholder="1 EUR = ?" aria-label="Nueva tasa">
+            <button class="btn btn-secondary btn-small" onclick="agregarTasaManual()">Añadir tasa</button>
+        </div>` : ''}`;
 
     actualizarStatsMonedas();
 }
 
 function getFuenteNombre() {
-    const fuente = localStorage.getItem('tiposCambioFuente') || 'desconocida';
+    const fuente = leerMetaTiposCambio().fuente || '';
+    if (!fuente) return 'Sin configurar';
     const nombres = {
         frankfurter: ' Frankfurter (BCE)',
         exchangerate: ' ExchangeRate-API',
         currencyapi: ' CurrencyAPI',
         respaldo: ' Respaldo local',
-        manual: ' Manual'
+        manual: ' Manual',
+        importado: ' Importado'
     };
     return nombres[fuente] || fuente;
+}
+
+/** Fuente con su fecha, p. ej. «Frankfurter (BCE) · 22/12/2026». */
+function getFuenteDetalle() {
+    const nombre = getFuenteNombre();
+    if (nombre === 'Sin configurar') return nombre;
+    const { fecha } = leerMetaTiposCambio();
+    return fecha ? `${nombre} · ${new Date(fecha).toLocaleDateString('es-ES')}` : nombre;
 }
 
 function actualizarStatsMonedas() {
@@ -717,19 +761,51 @@ function refrescarCalculosFinancieros() {
     if (typeof actualizarInformeCompleto === 'function') actualizarInformeCompleto();
 }
 
-function guardarTasa(moneda) {
+async function guardarTasa(moneda) {
     const input = document.getElementById(`tasa_${moneda}`);
-    if (input) {
-        const valor = parseFloat(input.value);
-        if (!isNaN(valor) && valor > 0) {
-            tiposCambio[moneda] = valor;
-            localStorage.setItem('tiposCambioCache', JSON.stringify(tiposCambio));
-            input.classList.add('saved');
-            setTimeout(() => input.classList.remove('saved'), 1000);
-            refrescarCalculosFinancieros();
-            mostrarToast(` Tasa ${moneda} guardada: ${valor}`, 'success');
-        }
+    if (!input) return;
+    const valor = parseFloat(input.value);
+    if (!isFinite(valor) || valor <= 0) {
+        mostrarToast(`La tasa de ${moneda} debe ser un número mayor que 0`, 'error');
+        input.focus();
+        return;
     }
+    const anterior = Number(tiposCambio[moneda]) || null;
+    // Un cambio de más del 20 % suele ser un error de tecleo: se pide confirmación.
+    if (anterior && Math.abs(valor - anterior) / anterior > 0.2) {
+        const mensaje = `La tasa de ${moneda} pasa de ${anterior} a ${valor} (${Math.round((valor - anterior) / anterior * 100)} %).`;
+        const confirmado = (typeof confirmarAccion === 'function')
+            ? await confirmarAccion({ titulo: 'Tasa muy distinta', mensaje, detalle: 'Revisa que no sea un error de tecleo antes de guardar.', textoConfirmar: 'Guardar igualmente' })
+            : confirm(mensaje + ' ¿Guardar igualmente?');
+        if (!confirmado) { input.focus(); return; }
+    }
+    tiposCambio[moneda] = valor;
+    guardarTiposCambioCache('manual');
+    input.classList.add('saved');
+    setTimeout(() => input.classList.remove('saved'), 1000);
+    refrescarCalculosFinancieros();
+    actualizarStatsMonedas();
+    mostrarToast(` Tasa ${moneda} guardada: ${valor}`, 'success');
+}
+
+/** Añade la tasa de una moneda que aún no tenía ninguna. */
+function agregarTasaManual() {
+    const monedaSel = document.getElementById('nuevaMonedaTasa');
+    const valorEl = document.getElementById('nuevaTasaValor');
+    const moneda = monedaSel ? monedaSel.value : '';
+    const valor = parseFloat(valorEl ? valorEl.value : '');
+    if (!moneda) return;
+    if (!isFinite(valor) || valor <= 0) {
+        mostrarToast(`La tasa de ${moneda} debe ser un número mayor que 0`, 'error');
+        if (valorEl) valorEl.focus();
+        return;
+    }
+    tiposCambio[moneda] = valor;
+    guardarTiposCambioCache('manual');
+    actualizarTiposCambioUI();
+    actualizarStatsMonedas();
+    refrescarCalculosFinancieros();
+    mostrarToast(` Tasa ${moneda} añadida: ${valor}`, 'success');
 }
 
 function actualizarTiposCambio() {

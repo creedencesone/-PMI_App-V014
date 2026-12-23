@@ -6861,3 +6861,8 @@ html:not([data-theme="light"]) .pm-col-green .pm-col-subtitle { color: #FFFFFF !
 
 .ent-codigo-btn { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--color-primary, #007AFF); cursor: pointer; text-align: left; }
 .ent-codigo-btn:hover { text-decoration: underline; }
+
+/* Tipos de cambio: monedas sin tasa configurada y origen de las tasas */
+.tasas-sin-configurar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; padding: 10px 12px; border: 1px dashed var(--border-color, rgba(127, 127, 127, .35)); border-radius: 10px; font-size: 12px; color: var(--text-muted, #9CA3AF); }
+.tasas-sin-configurar select, .tasas-sin-configurar input { padding: 4px 8px; border-radius: 8px; border: 1px solid var(--border-default, rgba(127, 127, 127, .3)); background: var(--bg-surface-raised, transparent); color: var(--text-primary, inherit); }
+.fuente-badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--color-primary-subtle, rgba(0, 122, 255, .12)); color: var(--color-primary-text, #6BA8F6); }

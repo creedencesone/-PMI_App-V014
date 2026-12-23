@@ -13,14 +13,21 @@ const TASAS_POR_DEFECTO = {
     ZMW:22.2952, BWP:16.3762, MUR:54.3755
 };
 
+// Monedas sin tasa fiable detectadas al convertir (la UI puede avisar).
+const TASAS_FALTANTES = new Set();
+
 function _tasaMoneda(moneda) {
     const tasas = (typeof tiposCambio !== 'undefined' && tiposCambio) || TASAS_POR_DEFECTO;
-    let tasa = tasas[moneda];
-    if (!tasa || !isFinite(tasa) || tasa <= 0) {
-        tasa = TASAS_POR_DEFECTO[moneda];
-        if (typeof tiposCambio !== 'undefined' && tasa) tiposCambio[moneda] = tasa;
-    }
-    return tasa;
+    const tasa = Number(tasas[moneda]);
+    if (isFinite(tasa) && tasa > 0) return tasa;
+    // No se inventa una tasa ni se escribe en la configuración del usuario.
+    if (moneda) TASAS_FALTANTES.add(String(moneda));
+    return null;
+}
+
+/** Monedas que se usaron sin tasa configurada desde que se cargó la página. */
+function tasasFaltantes() {
+    return [...TASAS_FALTANTES];
 }
 
 /** Convierte cualquier moneda a la moneda base proyectual: valor / tasa[origen] × tasa[base]. */
@@ -144,3 +151,5 @@ window.calcularROI2 = calcularROI;
 window.calcularVAN2 = calcularVAN;
 window.calcularPayback2 = calcularPayback;
 window.distribuirCostePorMeses = distribuirCostePorMeses;
+
+window.tasasFaltantes = tasasFaltantes;

@@ -97,7 +97,13 @@
 - [ ] Pendiente cuando se retome: RBAC en servidor con políticas de Supabase, cookies httpOnly, demo desactivada en producción y CSP.
 - Nota: requiere credenciales de Supabase para aplicar las migraciones 0005/0006/0007.
 
-### F-10 / F-11 / F-15 … (P1)
+### F-15 · Monedas
+- [x] Fuente y fecha de las tasas visibles («Sin configurar» si no hay), sin filas en blanco.
+- [x] Tasas manuales validadas (> 0), aviso si el cambio supera el 20 % y bloque «sin tasa» para añadirlas.
+- [x] Las conversiones ya no usan tasas fijas en silencio: las monedas sin tasa se registran (`tasasFaltantes()`).
+- [ ] Formato por moneda con `Intl.NumberFormat` e histórico de tasas (siguiente paso).
+
+### F-10 / F-11 … (P1)
 - [ ] Ver tabla P1.
 
 ---
