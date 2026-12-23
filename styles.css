@@ -1982,24 +1982,49 @@
         .ia-prediccion-baja { border-left-color: #81C784; }
 
         /* Responsive */
+        /* Menú móvil: el sidebar se repliega y se abre como drawer (igual que el dashboard). */
+        .menu-toggle { display: none; }
+        .sidebar-backdrop { display: none; }
+
         @media (max-width: 768px) {
-            .sidebar { width: 70px; }
-            .sidebar-user { padding: 12px 8px !important; }
-            .sidebar-user #userInfoDisplay { display: flex !important; flex-direction: column; align-items: center; gap: 8px; }
-            .sidebar-user #userPerfilTrigger { display: flex !important; flex-direction: column; align-items: center; gap: 4px; width: 100% !important; padding: 0 !important; }
-            .sidebar-user #userAvatar { width: 30px !important; height: 30px !important; flex: 0 0 30px !important; font-size: 13px !important; }
-            .sidebar-user #userPerfilTrigger > div:last-of-type { display: block !important; width: 100% !important; text-align: center; }
-            .sidebar-user #userNameDisplay, .sidebar-user #userRoleDisplay {
-                display: block !important; width: 100% !important; max-width: 100% !important;
-                font-size: 12px !important; line-height: 1.15 !important; white-space: normal !important;
-                overflow: visible !important; text-overflow: clip !important; word-break: break-word;
+            /* Sidebar fuera de pantalla hasta pulsar la hamburguesa */
+            .sidebar {
+                width: 280px;
+                transform: translateX(-100%);
+                transition: transform var(--duration-smooth, .25s) ease;
+                box-shadow: 0 12px 40px rgba(0, 0, 0, .45);
+                z-index: 1000;
             }
-            .sidebar .logo img { width: 57px; }
-            .sidebar .nav-title, .sidebar .nav-arrow, .sidebar .logo p { display: none; }
-            .sidebar .submenu { display: none; position: static; background: var(--bg-secondary); padding: 8px 12px; }
-            .sidebar .submenu.show { display: block !important; }
-            .sidebar .submenu.show .submenu-item { display: block; }
-            .main-content { margin-left: 70px; padding: 16px; }
+            .sidebar.mobile-open { transform: translateX(0); }
+
+            .menu-toggle {
+                display: flex;
+                position: fixed;
+                top: 12px;
+                left: 12px;
+                z-index: 998;
+                width: 44px;
+                height: 44px;
+                border-radius: 12px;
+                border: 1px solid var(--border-color, rgba(127, 127, 127, .3));
+                background: var(--bg-surface, #1F1F1F);
+                color: var(--text-primary, #fff);
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                box-shadow: 0 4px 14px rgba(0, 0, 0, .25);
+            }
+            .sidebar-backdrop {
+                position: fixed;
+                inset: 0;
+                background: rgba(2, 6, 23, .6);
+                -webkit-backdrop-filter: blur(4px);
+                backdrop-filter: blur(4px);
+                z-index: 999;
+            }
+            .sidebar-backdrop.visible { display: block; }
+
+            .main-content { margin-left: 0; padding: 64px 16px 16px; }
             .cards-grid { grid-template-columns: repeat(2, 1fr); }
             .acta-grid { grid-template-columns: 1fr; }
             .matrix-container { flex-direction: column; }

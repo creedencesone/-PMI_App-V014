@@ -609,6 +609,38 @@ function setActiveProceso(fase, opts) {
 }
 window.setActiveProceso = setActiveProceso;
 
+// ============================================
+// MENÚ MÓVIL (drawer / hamburguesa)
+// ============================================
+function abrirMenuMobile() {
+    if (!window.matchMedia || !window.matchMedia('(max-width: 768px)').matches) return;
+    const sidebar = document.querySelector('.sidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    const toggle = document.getElementById('menuToggle');
+    if (sidebar) sidebar.classList.add('mobile-open');
+    if (backdrop) backdrop.classList.add('visible');
+    if (toggle) toggle.setAttribute('aria-expanded', 'true');
+}
+
+function cerrarMenuMobile() {
+    const sidebar = document.querySelector('.sidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    const toggle = document.getElementById('menuToggle');
+    if (sidebar) sidebar.classList.remove('mobile-open');
+    if (backdrop) backdrop.classList.remove('visible');
+    if (toggle) toggle.setAttribute('aria-expanded', 'false');
+}
+
+// Cerrar el drawer al navegar o con Escape.
+document.addEventListener('click', function (e) {
+    if (e.target.closest && (e.target.closest('.nav-header') || e.target.closest('.submenu-item'))) cerrarMenuMobile();
+});
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') cerrarMenuMobile();
+});
+window.abrirMenuMobile = abrirMenuMobile;
+window.cerrarMenuMobile = cerrarMenuMobile;
+
 function toggleNavGroup(header) {
     if (!header) return;
     const group = header.closest('.nav-group');
