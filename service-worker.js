@@ -1,4 +1,4 @@
-const CACHE = 'pmi-mind-v75';
+const CACHE = 'pmi-mind-v76';
 const PRECACHE_URLS = [
     // BEGIN GENERATED PRECACHE
     '/',
@@ -39,7 +39,7 @@ const PRECACHE_URLS = [
     '/js/core/whatif.js?v=20261121l',
     '/js/i18n.js?v=20261219d',
     '/js/motion.js?v=20261121l',
-    '/js/panels/acta-roles.js?v=20261121l',
+    '/js/panels/acta-roles.js?v=20261223e',
     '/js/panels/agenda.js?v=20261121l',
     '/js/panels/beneficios-cambios-lecciones.js?v=20261121l',
     '/js/panels/carga-trabajo.js?v=20261121l',
@@ -61,7 +61,7 @@ const PRECACHE_URLS = [
     '/js/panels/manual.js?v=20261121l',
     '/js/panels/materiales.js?v=20261121l',
     '/js/panels/montecarlo.js?v=20261121l',
-    '/js/panels/navegacion-auth.js?v=20261223d',
+    '/js/panels/navegacion-auth.js?v=20261223e',
     '/js/panels/organigrama.js?v=20261121l',
     '/js/panels/panel-agentes.js?v=20261121l',
     '/js/panels/panel-calidad.js?v=20261121l',
@@ -76,7 +76,7 @@ const PRECACHE_URLS = [
     '/js/services/DataService.js?v=20261222f',
     '/js/services/LocalAIService.js?v=20261121l',
     '/js/services/supabaseClient.bundle.js',
-    '/js/utils.js?v=20261121l',
+    '/js/utils.js?v=20261223e',
     '/js/vendor/chart-fallback.js?v=20261121l',
     '/js/vendor/chart.umd.min.js?v=20261121l',
     '/js/vendor/email.min.js?v=20261121l',

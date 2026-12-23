@@ -549,23 +549,41 @@ function initNavegacion() {
         });
     });
 
-    function abrirPanelDesdeHash() {
+    function abrirPanelDesdeHash(esInicial) {
+        // En la carga inicial el ancla se retiró antes del scroll nativo y se
+        // guardó en __panelInicial; después se restaura la URL con replaceState.
         const coincidencia = /^#panel(.+)$/.exec(window.location.hash || '');
-        if (!coincidencia) return;
-        const desdeHash = coincidencia[1];
+        const desdeHash = (esInicial && window.__panelInicial) ? window.__panelInicial : (coincidencia ? coincidencia[1] : '');
+        if (!desdeHash) return;
         const paneles = [...document.querySelectorAll('.panel[id^="panel"]')];
         const destino = paneles.find(p => p.id === 'panel' + desdeHash) ||
             paneles.find(p => p.id.toLowerCase() === ('panel' + desdeHash).toLowerCase());
         if (destino && typeof mostrarPanel === 'function') {
-            mostrarPanel(destino.id.slice(5), { foco: true, url: false, replaceUrl: true });
+            mostrarPanel(destino.id.slice(5), { foco: true, url: !!esInicial, replaceUrl: true });
         }
     }
-    window.addEventListener('hashchange', abrirPanelDesdeHash);
-    window.addEventListener('popstate', abrirPanelDesdeHash);
-    setTimeout(abrirPanelDesdeHash, 400);
+    window.addEventListener('hashchange', () => abrirPanelDesdeHash(false));
+    window.addEventListener('popstate', () => abrirPanelDesdeHash(false));
+    setTimeout(() => abrirPanelDesdeHash(true), 400);
+
 }
 
 window.procesoActivo = 'Inicio';
+
+/**
+ * Vista inicial de cada fase del ciclo de vida. Cada fase abre un panel con
+ * propósito propio (no se repiten):
+ *  Inicio → Acta · Planificación → Cronograma plan · Ejecución → Cronograma ejecución
+ *  Monitoreo y Control → Salud · Cierre → Cierre del proyecto.
+ */
+const FASE_PANEL_INICIAL = {
+    'Inicio': 'Acta',
+    'Planificación': 'Cronograma',
+    'Ejecución': (typeof proyecto !== 'undefined' && proyecto?.metodologia?.tipo === 'agile') ? 'SprintBacklog' : 'EjecucionCronograma',
+    'Monitoreo y Control': 'Salud',
+    'Cierre': 'Cierre'
+};
+window.FASE_PANEL_INICIAL = FASE_PANEL_INICIAL;
 
 function setActiveProceso(fase, opts) {
     if (!fase) fase = 'Inicio';
@@ -576,20 +594,13 @@ function setActiveProceso(fase, opts) {
     if (typeof actualizarVisibilidadGrupos === 'function') {
         actualizarVisibilidadGrupos();
     }
-    const FASE_PANEL_INICIAL = {
-        'Inicio': 'Salud',
-        'Planificación': 'Cronograma',
-        'Ejecución': (typeof proyecto !== 'undefined' && proyecto?.metodologia?.tipo === 'agile') ? 'SprintBacklog' : 'EjecucionCronograma',
-        'Monitoreo y Control': 'Salud',
-        'Cierre': 'Lecciones'
-    };
     const procedeNavegar = !opts || opts.navegar !== false;
     const panelDestino = procedeNavegar ? FASE_PANEL_INICIAL[fase] : null;
     if (panelDestino && typeof mostrarPanel === 'function') {
         // No escribir el hash en la carga inicial: si se escribe #panelSalud,
         // el navegador hace scroll nativo al panel y deja el H1 fuera de pantalla.
         // El hash solo se actualiza cuando el usuario navega explícitamente.
-        mostrarPanel(panelDestino, { url: false });
+        mostrarPanel(panelDestino, { url: !!(opts && opts.url) });
     }
 }
 window.setActiveProceso = setActiveProceso;

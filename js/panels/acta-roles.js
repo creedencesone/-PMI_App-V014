@@ -1,6 +1,7 @@
         // ACTA DE INICIO
         // ============================================
 function renderizarActa() {
+    if (typeof proyecto === 'undefined' || !proyecto) return;
     sincronizarActaConProyecto();
     let a = proyecto.acta || {};
     let pm = proyecto.projectManager || {};

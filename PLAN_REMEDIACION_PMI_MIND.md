@@ -86,8 +86,9 @@
 - [ ] Resto de `confirm()` nativos (~28 llamadas en gantt, equipo, stakeholders, viajes, avales, agenda, logística, EDT, cambios, lecciones…).
 
 ### F-01 · Navegación por fases
-- [ ] Mapa definitivo Inicio / Planificación / Ejecución / Monitoreo y Control / Cierre con vistas propias.
-- [ ] Deep links y ruta activa visibles.
+- [x] Mapa definitivo con cinco vistas distintas: Inicio → Acta, Planificación → Cronograma de planificación, Ejecución → Cronograma de ejecución (o Sprint Backlog si es ágil), Monitoreo y Control → Salud, Cierre → Cierre del proyecto.
+- [x] Las dos vistas de cronograma tienen títulos distintos (Planificación / Ejecución).
+- [x] Clic en pestaña escribe el hash y el deep link `#panelX` abre el panel correcto con el H1 visible (el ancla se retira antes del scroll nativo y se restaura la URL).
 
 ### F-09 · Seguridad
 - [ ] Decidir si es producción. RBAC en servidor, cookies httpOnly, demo desactivada, CSP.
@@ -99,7 +100,7 @@
 
 ## 3. Estado de esta fase (P0.1)
 
-**Hallazgos:** F-02, F-03, F-04, F-05, F-07 corregidos; F-06 y F-12/F-14 parciales.
+**Hallazgos:** F-01, F-02, F-03, F-04, F-05, F-07 corregidos; F-06, F-12 y F-14 parciales.
 
 **Archivos:** `js/core/evm.js`, `js/core/portafolio.js`, `js/panels/gantt.js`, `js/panels/panel-salud.js`, `test/tests.js`.
 

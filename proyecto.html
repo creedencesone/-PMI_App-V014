@@ -33,6 +33,17 @@
             }
         });
     </script>
+<script>
+  // Deep link #panelX: se retira el ancla antes de que el navegador haga scroll
+  // nativo (dejaba el H1 del proyecto fuera de pantalla); navegacion-auth.js
+  // reabre el panel por JS y restaura la URL.
+  (function () {
+      var m = /^#panel(.+)$/.exec(window.location.hash || '');
+      if (!m) return;
+      window.__panelInicial = decodeURIComponent(m[1]);
+      try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) { /* sin historial */ }
+  })();
+</script>
 <link rel="stylesheet" href="design-system/tokens.css?v=20261121l">
 <link rel="stylesheet" href="styles.css?v=20261223d">
 <style>
@@ -246,11 +257,11 @@ function filtrarSidebar(q) {
 
         <main class="main-content" id="contenido-principal">
                         <div class="proceso-tabs" id="procesoTabs">
-                <button class="proceso-tab active" data-fase="Inicio" onclick="setActiveProceso('Inicio')" style="--fase-color:#E54D42">Inicio</button>
-                <button class="proceso-tab" data-fase="Planificación" onclick="setActiveProceso('Planificación')" style="--fase-color:#F59E0B">Planificación</button>
-                <button class="proceso-tab" data-fase="Ejecución" onclick="setActiveProceso('Ejecución')" style="--fase-color:#EAB308">Ejecución</button>
-                <button class="proceso-tab" data-fase="Monitoreo y Control" onclick="setActiveProceso('Monitoreo y Control')" style="--fase-color:#10B981">Monitoreo y Control</button>
-                <button class="proceso-tab" data-fase="Cierre" onclick="setActiveProceso('Cierre')" style="--fase-color:#065F46">Cierre</button>
+                <button class="proceso-tab active" data-fase="Inicio" onclick="setActiveProceso('Inicio', { url: true })" style="--fase-color:#E54D42">Inicio</button>
+                <button class="proceso-tab" data-fase="Planificación" onclick="setActiveProceso('Planificación', { url: true })" style="--fase-color:#F59E0B">Planificación</button>
+                <button class="proceso-tab" data-fase="Ejecución" onclick="setActiveProceso('Ejecución', { url: true })" style="--fase-color:#EAB308">Ejecución</button>
+                <button class="proceso-tab" data-fase="Monitoreo y Control" onclick="setActiveProceso('Monitoreo y Control', { url: true })" style="--fase-color:#10B981">Monitoreo y Control</button>
+                <button class="proceso-tab" data-fase="Cierre" onclick="setActiveProceso('Cierre', { url: true })" style="--fase-color:#065F46">Cierre</button>
                 <span class="proceso-tabs-spacer" aria-hidden="true"></span>
                 <button class="proceso-tab action-tab" onclick="abrirManual()" title="Manual de usuario"><i data-feather="help-circle" class="nav-feather"></i> Ayuda</button>
                 <button class="proceso-tab action-tab" onclick="exportarBackupProyecto()" title="Copia completa del proyecto (JSON) para restaurar"><i data-feather="download-cloud" class="nav-feather"></i> Backup</button>
@@ -1149,7 +1160,7 @@ function filtrarSidebar(q) {
                 <div class="panel-title crono-panel-title">
                     <div class="crono-title-block">
                         <span class="crono-eyebrow">Planificación</span>
-                        <h2 class="crono-heading"><i data-feather="fast-forward" class="nav-feather"></i> Cronograma <span class="crono-heading-sub">WBS + Timeline</span></h2>
+                        <h2 class="crono-heading"><i data-feather="fast-forward" class="nav-feather"></i> Cronograma <span class="crono-heading-sub">Planificación · WBS + Timeline</span></h2>
                         <span class="crono-date-range" id="cronoFechasProyecto"></span>
                     </div>
                     <div class="panel-title-actions">
@@ -1218,7 +1229,7 @@ function filtrarSidebar(q) {
                 <div class="panel-title crono-panel-title">
                     <div class="crono-title-block">
                         <span class="crono-eyebrow">Ejecución</span>
-                        <h2 class="crono-heading"><i data-feather="play-circle" class="nav-feather"></i> Cronograma <span class="crono-heading-sub">WBS + Timeline</span></h2>
+                        <h2 class="crono-heading"><i data-feather="play-circle" class="nav-feather"></i> Cronograma <span class="crono-heading-sub">Ejecución · WBS + Timeline</span></h2>
                         <span class="crono-date-range" id="cronoFechasProyectoEjecucion"></span>
                     </div>
                     <div class="panel-title-actions">
@@ -2896,7 +2907,7 @@ function filtrarSidebar(q) {
     <!-- Módulos base -->
     <script src="js/config-global.js?v=20261121l"></script>
     <script src="js/i18n.js?v=20261219d"></script>
-    <script src="js/utils.js?v=20261121l"></script>
+    <script src="js/utils.js?v=20261223e"></script>
     <script src="js/core/collections.js?v=20261121l"></script>
     <script src="js/services/DataService.js?v=20261222f"></script>
 
@@ -2915,7 +2926,7 @@ function filtrarSidebar(q) {
     <script src="js/core/raci.js?v=20261121l"></script>
 
     <!-- Paneles de la aplicación -->
-    <script src="js/panels/acta-roles.js?v=20261121l"></script>
+    <script src="js/panels/acta-roles.js?v=20261223e"></script>
     <script src="js/panels/equipo-servicios.js?v=20261121l"></script>
     <script src="js/panels/comunicaciones.js?v=20261121l"></script>
     <script src="js/panels/gantt.js?v=20261223a"></script>
@@ -2952,7 +2963,7 @@ function filtrarSidebar(q) {
     <script src="js/panels/scrum.js?v=20261121l"></script>
     <script src="js/panels/logistica-3d.js?v=20261121l"></script>
     <script src="js/panels/agenda.js?v=20261121l"></script>
-    <script src="js/panels/navegacion-auth.js?v=20261223d"></script>
+    <script src="js/panels/navegacion-auth.js?v=20261223e"></script>
     <script src="js/panels/montecarlo.js?v=20261121l"></script>
     <script src="js/panels/manual.js?v=20261121l"></script>
 

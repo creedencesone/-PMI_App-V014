@@ -752,6 +752,7 @@ function cerrarModalGeneric() {
         // FUNCIONES AUXILIARES
         // ============================================
         function sincronizarActaConProyecto() {
+            if (typeof proyecto === 'undefined' || !proyecto) return;
             if (!proyecto.acta) proyecto.acta = {};
             if (!proyecto.acta.nombreProyecto && proyecto.nombre) proyecto.acta.nombreProyecto = proyecto.nombre;
             else if (proyecto.acta.nombreProyecto !== proyecto.nombre && proyecto.nombre) proyecto.acta.nombreProyecto = proyecto.nombre;
