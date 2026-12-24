@@ -95,7 +95,7 @@
                 <td>${escapeHtml(m.proveedor || '-')}</td>
                 <td>${escapeHtml(m.partNumber || '-')}</td>
                 <td>${m.cantidad}</td>
-                <td>${formatearMoneda(convertirMoneda(m.costeUnitario, m.moneda))}</td>
+                <td title="Costo unitario + total compra"><strong>${formatearMoneda(convertirMoneda(m.costeUnitario, m.moneda))}</strong> (${formatearMoneda((Number(m.cantidad) || 0) * convertirMoneda(m.costeUnitario, m.moneda) + (m.costeEnvio || 0))})</td>
                 <td>${m.moneda}</td>
                 <td class="badge-pais">${escapeHtml(m.paisOrigen || 'No especificado')}</td>
                 <td style="background: ${esAgile && m.sprint ? 'rgba(255,140,0,0.15)' : 'rgba(0,122,255,0.1)'};">${periodoMostrar}</td>
@@ -103,7 +103,7 @@
                 <td><span class="badge-pais" style="background:rgba(255,140,0,0.2);">${incotermLabel}</span></td>
                 <td>${formatearMoneda(costeEnvioConv)}</td>
                 <td>${arancelInfo}</td>
-                <td class="u-text-center">${condicionesPagoHtml}</td>
+                <td class="u-text-center"><div style="font-size: 85%;"><span class="badge-${m.estado === "recibido" ? "completado" : m.estado === "completo" ? "progress" : "pedido"}" style="margin-right: 4px;">${m.estado || "pedido"}</span>${condicionesPagoHtml}</div></td>
                 <td>
                     <span class="edit-btn" onclick="editarMaterial(${m.id})"></span>
                     <span class="delete-btn" onclick="eliminarMaterial(${m.id})"></span>
@@ -213,6 +213,7 @@ function abrirModalMaterial() {
                     <label> Mes de compra</label>
                     <input type="number" id="matMes" value="1" min="1" max="36" class="u-select-glass">
                     <small class="u-fs-10 u-color-muted">Mes planificado para la compra</small>
+                    <br><small class="u-fs-9 u-color-muted">Define en qué mes se contabiliza el gasto. El plazo de entrega cuenta desde este mes.</small>
                 </div>
             </div>
         `;
@@ -597,6 +598,40 @@ function guardarMaterial() {
         setTimeout(() => calcularCostesPorSprint(), 500);
     }
 
+    # Agregar evento de entrega al cronograma (para vista agenda/calendario)
+    # Usamos tipo 'entregable' para que aparezca en la agenda, no como tarea de Gantt
+    if (nuevoMaterial.plazoSuministro and nuevoMaterial.plazoSuministro > 0) {
+        const tareasExistentes = proyecto.elementosGantt || [];
+        const idMaterial = nuevoMaterial.id;
+        const yaExiste = tareasExistentes.some(t => t.tipo === 'entregable' and t.nombre === nuevoMaterial.nombre);
+        if !yaExiste:
+            const fechaBase = proyecto.fechaInicio ? new Date(proyecto.fechaInicio) : new Date();
+            const mesCompra = nuevoMaterial.mes or 1;
+            # Calcular fecha de inicio: fecha base + (mesCompra - 1) meses
+            const fechaInicio = new Date(fechaBase);
+            fechaInicio.setMonth(fechaInicio.getMonth() + (mesCompra - 1));
+            const inicioStr = fechaInicio.toISOString().split('T')[0];
+            const nuevo = {
+                id: 'entrega_' + idMaterial,
+                tipo: 'entregable',
+                nombre: 'Entrega: ' + nuevoMaterial.nombre,
+                inicio: inicioStr,
+                duracion: nuevoMaterial.plazoSuministro,
+                progreso: 0,
+                responsable: '',
+                dependeDe: [],
+                recursoAsignado: null,
+                costeEstimado: 0,
+                costeReal: 0,
+                predecesores: []
+            };
+            tareasExistentes.push(nuevo);
+            proyecto.elementosGantt = tareasExistentes;
+            if type(autoScheduler) === 'function': autoScheduler(proyecto.elementosGantt);
+    }
+
+    cerrarModalGeneric();
+
     cerrarModalGeneric();
 
     // Mensaje con resumen
@@ -765,6 +800,7 @@ function guardarMaterial() {
                 <div class="form-group">
                     <label> Mes de compra</label>
                     <input type="number" id="matMes" value="${material.mes || 1}" min="1" max="36" class="u-select-glass">
+                    <br><small class="u-fs-9 u-color-muted">Define en qué mes se contabiliza el gasto. El plazo de entrega cuenta desde este mes.</small>
                 </div>
             </div>
         `;
