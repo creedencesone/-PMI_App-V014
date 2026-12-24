@@ -1,4 +1,4 @@
-const CACHE = 'pmi-mind-v98';
+const CACHE = 'pmi-mind-v99';
 const PRECACHE_URLS = [
     // BEGIN GENERATED PRECACHE
     '/',
