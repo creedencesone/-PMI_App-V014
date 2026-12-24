@@ -1039,12 +1039,12 @@ function filtrarSidebar(q) {
                         <h4><i data-feather="help-circle" class="nav-feather"></i> Materiales registrados</h4>
                         <p class="u-p-sm">Los aranceles se calculan automáticamente según el país de origen.</p>
                     </div>
-                    <table class="data-table"><thead><tr><th>Material</th><th>Cantidad</th><th>Coste</th><th>Moneda</th><th>País</th><th>Valor CIF</th><th>Arancel</th><th>Tasa</th><th>Total</th><th>Mes</th></tr></thead><tbody id="analisisMaterialesBody"></tbody><tfoot id="analisisMaterialesFoot"></tfoot></table>
+                    <table class="data-table"><thead><tr><th>Material</th><th>Cantidad</th><th>Coste unitario</th><th>Moneda</th><th>País</th><th>Valor CIF</th><th>Arancel</th><th>Tasa</th><th>Total</th><th>Mes</th></tr></thead><tbody id="analisisMaterialesBody"></tbody><tfoot id="analisisMaterialesFoot"></tfoot></table>
                     <div class="info-card u-mt-16"><div class="form-row"><div class="form-group"><label><i data-feather="external-link" class="nav-feather"></i> Flete %</label><input type="number" id="factorFlete" value="10" onchange="calcularAnalisisMateriales()" aria-label="Factor de flete (%)"></div><div class="form-group"><label><i data-feather="shopping-bag" class="nav-feather"></i> Seguro %</label><input type="number" id="factorSeguro" value="2" onchange="calcularAnalisisMateriales()" aria-label="Factor de seguro (%)"></div><div class="form-group"><label><i data-feather="dollar-sign" class="nav-feather"></i> Agente Aduanas</label><input type="number" id="gastoAgenteAduanas" value="300" onchange="calcularAnalisisMateriales()" aria-label="Gasto agente de aduanas"></div></div></div>
                 </div>
 
                 <div class="subpanel-analisis u-hidden" id="subpanelServicios">
-                    <table class="data-table"><thead><tr><th>Servicio</th><th>Proveedor</th><th>Cantidad</th><th>Coste</th><th>Moneda</th><th>Impuesto</th><th>Total</th><th>Mes</th><th>Acciones</th></tr></thead><tbody id="analisisServiciosBody"></tbody><tfoot id="analisisServiciosFoot"></tfoot></table>
+                    <table class="data-table"><thead><tr><th>Servicio</th><th>Proveedor</th><th>Cantidad</th><th>Coste unitario</th><th>Moneda</th><th>Impuesto</th><th>Total</th><th>Mes</th><th>Acciones</th></tr></thead><tbody id="analisisServiciosBody"></tbody><tfoot id="analisisServiciosFoot"></tfoot></table>
                 </div>
 
                 <div class="subpanel-analisis u-hidden" id="subpanelEquipo">
@@ -1427,7 +1427,7 @@ function filtrarSidebar(q) {
                                 <th>Proveedor</th>
                                 <th>Part Number</th>
                                 <th>Cantidad</th>
-                                <th>Coste</th>
+                                <th>Coste unitario</th>
                                 <th>Moneda</th>
                                 <th>País Origen</th>
                                 <th>Período</th>
@@ -1446,7 +1446,7 @@ function filtrarSidebar(q) {
 
             <div id="panelServicios" class="panel hidden">
                 <div class="panel-title"><span><i data-feather="pen-tool" class="nav-feather"></i> Servicios</span><div class="panel-title-actions"><button class="panel-add-btn" onclick="abrirModalServicio()" title="Añadir servicio" aria-label="Añadir servicio">+</button></div></div>
-                <table class="data-table"><thead><tr><th>Nombre</th><th>Proveedor</th><th>Cantidad</th><th>Coste</th><th>Moneda</th><th>Impuesto</th><th>Total</th><th>Mes</th><th>Acciones</th></tr></thead><tbody id="serviciosBody"></tbody></table>
+                <table class="data-table"><thead><tr><th>Nombre</th><th>Proveedor</th><th>Cantidad</th><th>Coste unitario</th><th>Moneda</th><th>Impuesto</th><th>Total</th><th>Mes</th><th>Acciones</th></tr></thead><tbody id="serviciosBody"></tbody></table>
             </div>
                         <!-- PANEL VIAJES -->
             <div id="panelViajes" class="panel hidden">
@@ -2890,7 +2890,7 @@ function filtrarSidebar(q) {
                 <input type="text" id="catalogoMatFiltro" class="u-input" placeholder="Buscar..." style="width:100%;margin-bottom:12px;" oninput="filtrarCatalogoMateriales()">
                 <div style="max-height:360px;overflow-y:auto;border:1px solid var(--border-color);border-radius:8px;">
                     <table class="data-table" style="width:100%;font-size: 12px;">
-                        <thead><tr><th>Nombre</th><th>Proveedor</th><th>Part Number</th><th>Coste</th><th>Moneda</th><th>Origen</th><th></th></tr></thead>
+                        <thead><tr><th>Nombre</th><th>Proveedor</th><th>Part Number</th><th>Coste unitario</th><th>Moneda</th><th>Origen</th><th></th></tr></thead>
                         <tbody id="catalogoMatBody"><tr><td colspan="7" style="text-align:center;padding:30px;color:var(--text-muted);">Cargando...</td></tr></tbody>
                     </table>
                 </div>

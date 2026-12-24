@@ -311,6 +311,28 @@ function obtenerElementosFecha(fechaStr) {
         }
     }
 
+    // Adicional: revisar Gantt para eventos 'entregable' de materiales
+    if (typeof proyecto !== 'undefined' && proyecto.elementosGantt) {
+        const entregablesGantt = proyecto.elementosGantt.filter(function(e) { return e.tipo === 'entregable'; });
+        entregablesGantt.forEach(function(e) {
+            const inicio = e.fecha_inicio || e.fecha;
+            const fin = e.fecha_fin || e.fecha;
+            if (inicio && fin && inicio <= fechaStr && fechaStr <= fin) {
+                // Evitar duplicados con la cache existente
+                const duplicado = agendaEntregablesCache.find(function(ce) { return ce.id === e.id || (ce.nombre === e.nombre && ce.inicio === e.inicio); });
+                if (!duplicado) {
+                    elementos.push({
+                        ...e,
+                        tipo: 'entregable',
+                        titulo: e.nombre,
+                        categoriaColor: '#FF8C00',
+                        icono: 'package'
+                    });
+                }
+            }
+        });
+    }
+
     // Ordenar por hora si existe, luego por tipo (hito > entregable > evento)
     return elementos.sort((a, b) => {
         const horaA = a.hora || '00:00';
