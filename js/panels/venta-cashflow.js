@@ -1481,6 +1481,16 @@ function _htmlInformeFinanciero(d) {
     if (logoSrcAbs && !/^(data:|https?:|\/)/.test(logoSrcAbs)) {
         try { logoSrcAbs = new URL(logoSrcAbs, document.baseURI).href; } catch { /* se deja tal cual */ }
     }
+    const sesionesInforme = [
+        { id: 'historico', titulo: 'Histórico de revisiones' },
+        { id: 'firmas', titulo: 'Control de firmas' },
+        { id: 'resumen', titulo: 'Resumen financiero' },
+        ...(graficoDataUrl ? [{ id: 'grafico', titulo: 'Gráfico de flujo de caja' }] : []),
+        ...(hitosCobro && hitosCobro.length ? [{ id: 'hitos', titulo: 'Hitos de cobro' }] : []),
+        { id: 'flujo', titulo: 'Flujo de caja mensual' },
+        ...(notas ? [{ id: 'notas', titulo: 'Notas financieras' }] : [])
+    ].map((sesion, i) => ({ ...sesion, numero: i + 1 }));
+    const numSesion = id => (sesionesInforme.find(x => x.id === id) || {}).numero || '';
     const logoHtml = logoSrcAbs
         ? `<img class="logo-destinatario" src="${esc(logoSrcAbs)}" alt="Logo de ${esc(destinatario || '')}">`
         : '';
@@ -1598,7 +1608,7 @@ function _htmlInformeFinanciero(d) {
     <div class="empresa-emisora">Estado: ${esc(estadoTexto)} · Moneda base: ${esc(moneda)}</div>
 </section>
 
-<h2 id="historico">Histórico de revisiones</h2>
+<h2 id="historico">${numSesion('historico')}. Histórico de revisiones</h2>
 <table class="datos">
     <thead><tr><th>Versión del documento</th><th>Fecha</th><th>Descripción</th><th>Responsable(s)</th></tr></thead>
     <tbody><tr>
@@ -1616,7 +1626,7 @@ function _htmlInformeFinanciero(d) {
     salvo para la finalidad para la que fue emitido.
 </div>
 
-<h2 id="firmas">Control de firmas</h2>
+<h2 id="firmas">${numSesion('firmas')}. Control de firmas</h2>
 <table class="datos">
     <thead><tr><th>Rol</th><th>Nombre</th><th>Firma</th><th>Fecha</th></tr></thead>
     <tbody>
@@ -1628,16 +1638,10 @@ function _htmlInformeFinanciero(d) {
 
 <h2 id="indice">Índice</h2>
 <ol class="indice">
-    <li><a href="#historico">Histórico de revisiones</a></li>
-    <li><a href="#firmas">Control de firmas</a></li>
-    <li><a href="#resumen">Resumen financiero</a></li>
-    ${graficoDataUrl ? '<li><a href="#grafico">Gráfico de flujo de caja</a></li>' : ''}
-    ${hitosCobro.length ? '<li><a href="#hitos">Hitos de cobro</a></li>' : ''}
-    <li><a href="#flujo">Flujo de caja mensual</a></li>
-    ${notas ? '<li><a href="#notas">Notas financieras</a></li>' : ''}
+    ${sesionesInforme.map(ses => `<li><a href="#${ses.id}">${ses.numero}. ${esc(ses.titulo)}</a></li>`).join('')}
 </ol>
 
-<h2 id="resumen">Resumen financiero</h2>
+<h2 id="resumen">${numSesion('resumen')}. Resumen financiero</h2>
 <div class="meta">Fecha de corte: ${esc(_fechaInforme(fechaInforme))} · Moneda: ${esc(moneda)} · Proyecto: ${esc(nombreProyecto)}</div>
 <div class="kpis">
     <div class="kpi"><div class="label">Coste total</div><div class="valor">${esc(totales.costeTotal || 'Sin datos')}</div></div>
@@ -1655,23 +1659,23 @@ function _htmlInformeFinanciero(d) {
     ${condicionesPago ? `<tr><td>Condiciones de pago</td><td>${esc(condicionesPago)}</td></tr>` : ''}
 </table>
 
-${graficoDataUrl ? `<h2 id="grafico">Gráfico de flujo de caja</h2>
+${graficoDataUrl ? `<h2 id="grafico">${numSesion('grafico')}. Gráfico de flujo de caja</h2>
 <img class="grafico-cashflow" src="${esc(graficoDataUrl)}" alt="Gráfico de flujo de caja del proyecto">` : ''}
 
-${hitosCobro.length ? `<h2 id="hitos">Hitos de cobro</h2>
+${hitosCobro.length ? `<h2 id="hitos">${numSesion('hitos')}. Hitos de cobro</h2>
 <table class="datos">
     <tr><th>Hito</th><th>Periodo</th><th>%</th><th class="num">Importe</th><th>Método</th></tr>
     ${hitosCobro.map(h => `<tr><td>${esc(h.nombre)}</td><td>${esc(h.mes)}</td><td>${esc(h.porcentaje)}</td><td class="num">${esc(h.importe)}</td><td>${esc(h.metodo)}</td></tr>`).join('')}
 </table>` : ''}
 
-<h2 id="flujo">Flujo de caja mensual</h2>
+<h2 id="flujo">${numSesion('flujo')}. Flujo de caja mensual</h2>
 ${filas.length ? `<table class="datos">
     <thead><tr><th>Periodo</th><th class="num">Ingresos</th><th class="num">Gastos</th><th class="num">Neto</th><th class="num">Acumulado</th></tr></thead>
     <tbody>${filas.map(f => `<tr><td>${esc(f.periodo)}</td><td class="num">${esc(f.ingresos)}</td><td class="num">${esc(f.gastos)}</td><td class="num">${esc(f.neto)}</td><td class="num">${esc(f.acumulado)}</td></tr>`).join('')}</tbody>
     <tfoot><tr><td>TOTAL</td><td class="num">${esc(totales.totalIngresos)}</td><td class="num">${esc(totales.totalGastos)}</td><td class="num">${esc(totales.totalNeto)}</td><td></td></tr></tfoot>
 </table>` : '<p class="meta">Sin movimientos de cashflow registrados.</p>'}
 
-${notas ? `<h2 id="notas">Notas financieras</h2><p class="nota">${esc(notas)}</p>` : ''}
+${notas ? `<h2 id="notas">${numSesion('notas')}. Notas financieras</h2><p class="nota">${esc(notas)}</p>` : ''}
 
 <footer>PMI Mind · Informe financiero generado el ${esc(_fechaInforme(fechaInforme))}. Los importes proceden del cashflow del proyecto a la fecha de corte indicada.</footer>
 <script>window.onload = function () { setTimeout(function () { window.print(); }, 500); };<\/script>
