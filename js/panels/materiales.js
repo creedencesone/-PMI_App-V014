@@ -16,6 +16,8 @@
         let seguroFijoConv = convertirMoneda(m.seguroFijo || 0, m.moneda);
         let gastosAduanaConv = convertirMoneda(m.gastosAduana || 0, m.monedaAduana || m.moneda);
         let totalCostesAdicionales = costeEnvioConv + seguroCalc + seguroFijoConv + gastosAduanaConv;
+        const subtotalCompra = (Number(m.cantidad) || 0) * convertirMoneda(m.costeUnitario, m.moneda);
+        const totalCompra = subtotalCompra + totalCostesAdicionales;
 
         let incotermLabel = '';
         switch(m.incoterm) {
@@ -96,6 +98,7 @@
                 <td>${escapeHtml(m.partNumber || '-')}</td>
                 <td>${m.cantidad}</td>
                 <td>${formatearMoneda(convertirMoneda(m.costeUnitario, m.moneda))}</td>
+                <td title="Cantidad × coste unitario + envío, seguro y gastos de aduana"><strong>${formatearMoneda(totalCompra)}</strong></td>
                 <td>${m.moneda}</td>
                 <td class="badge-pais">${escapeHtml(m.paisOrigen || 'No especificado')}</td>
                 <td style="background: ${esAgile && m.sprint ? 'rgba(255,140,0,0.15)' : 'rgba(0,122,255,0.1)'};">${periodoMostrar}</td>
