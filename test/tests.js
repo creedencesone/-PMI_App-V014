@@ -2179,4 +2179,5 @@ QUnit.test('el informe financiero aplica el modelo elegido (Standard por defecto
     assert.true(premium.includes('.indice { page-break-after: always; }'), 'salto de página tras el índice');
     assert.true(premium.includes('@bottom-center'), 'fecha del documento en el pie centrado');
     assert.true(premium.includes('@bottom-right'), 'número de página a la derecha');
+    assert.true(premium.includes('@page :first'), 'la portada no lleva número de página');
 });

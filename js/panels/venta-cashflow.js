@@ -1491,7 +1491,13 @@ function _htmlInformeFinanciero(d) {
         size: A4;
         margin: 16mm 14mm 13mm 14mm;
         @bottom-center { content: "${esc(_fechaInforme(fechaInforme))}"; font-size: 9px; color: #64748B; vertical-align: bottom; padding-bottom: 5mm; }
-        @bottom-right { content: "Página " counter(page) " de " counter(pages); font-size: 9px; color: #64748B; vertical-align: bottom; padding-bottom: 5mm; }
+        @bottom-right { content: "Página " counter(page); font-size: 9px; color: #64748B; vertical-align: bottom; padding-bottom: 5mm; }
+    }
+    /* La portada no lleva pie ni número: la primera página numerada es la siguiente. */
+    @page :first {
+        counter-reset: page 0;
+        @bottom-center { content: none; }
+        @bottom-right { content: none; }
     }
     .fecha-documento { string-set: docdate content(text); }
     * { box-sizing: border-box; }
