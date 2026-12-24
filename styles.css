@@ -6900,3 +6900,11 @@ html:not([data-theme="light"]) .pm-col-green .pm-col-subtitle { color: #FFFFFF !
 .mock-premium .mock-logo { background: #FFFFFF; }
 .mock-premium .mock-line { background: #38BDF8; }
 @media (max-width: 560px) { .informe-modelos { grid-template-columns: 1fr; } }
+
+/* Informe financiero: tipografía, vista previa y etiquetas de formulario */
+.informe-fuentes .fuente-muestra { font-size: 26px; line-height: 1; color: var(--text-primary, #1F2937); }
+.fuente-sans { font-family: Arial, Helvetica, sans-serif; }
+.fuente-serif { font-family: Georgia, 'Times New Roman', serif; }
+.fuente-mono { font-family: 'Courier New', Courier, monospace; }
+.informe-preview { width: 100%; height: 440px; border: 1px solid var(--border-color, rgba(127, 127, 127, .35)); border-radius: 12px; background: #fff; }
+.form-label { display: block; margin-bottom: 8px; font-size: 12px; font-weight: 600; color: var(--text-secondary, inherit); }

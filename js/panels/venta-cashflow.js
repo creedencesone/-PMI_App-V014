@@ -1157,6 +1157,13 @@ function _guardarInformeFinanciero(cfg) {
             destinatario: cfg.destinatario || '',
             notas: cfg.notas || '',
             modelo: ['standard', 'elegante', 'premium'].includes(cfg.modelo) ? cfg.modelo : 'standard',
+            fuente: ['sans', 'serif', 'mono'].includes(cfg.fuente) ? cfg.fuente : 'sans',
+            generadoPor: cfg.generadoPor || '',
+            versionDocumento: cfg.versionDocumento || '1.0',
+            descripcionRevision: cfg.descripcionRevision || '',
+            elaboradoPor: cfg.elaboradoPor || '',
+            revisadoPor: cfg.revisadoPor || '',
+            aprobadoPor: cfg.aprobadoPor || '',
             logoDataUrl: _logoInformeActual || '',
             usarWip: _logoInformeUsarWip !== false
         }));
@@ -1301,6 +1308,7 @@ function previsualizarLogoInforme(input) {
             _logoInformeUsarWip = false;
         }
         _pintarVistaLogoInforme();
+        actualizarVistaPreviaInforme();
     };
     img.onerror = () => mostrarToast('No se pudo leer la imagen del logo', 'error');
     img.src = url;
@@ -1310,12 +1318,14 @@ function usarLogoWipInforme() {
     _logoInformeActual = '';
     _logoInformeUsarWip = true;
     _pintarVistaLogoInforme();
+    actualizarVistaPreviaInforme();
 }
 
 function quitarLogoInforme() {
     _logoInformeActual = '';
     _logoInformeUsarWip = false;
     _pintarVistaLogoInforme();
+    actualizarVistaPreviaInforme();
 }
 
 function actualizarVistaModeloInforme() {
@@ -1324,6 +1334,15 @@ function actualizarVistaModeloInforme() {
         const input = card.closest('.informe-modelo')?.querySelector('input[name="infFinModelo"]');
         card.classList.toggle('selected', !!input && !!elegido && input.value === elegido.value);
     });
+}
+
+function _usuarioActualInforme() {
+    try {
+        const u = (typeof AuthSystem !== 'undefined' && AuthSystem && typeof AuthSystem.getCurrentUser === 'function') ? AuthSystem.getCurrentUser() : null;
+        return (u && (u.nombre || u.email)) || '';
+    } catch {
+        return '';
+    }
 }
 
 function abrirInformeFinanciero() {
@@ -1371,6 +1390,36 @@ function abrirInformeFinanciero() {
             </div>
         </div>
         <div class="form-group">
+            <span class="form-label" id="infFinFuenteLabel">Tipografía</span>
+            <div class="informe-modelos informe-fuentes" role="radiogroup" aria-labelledby="infFinFuenteLabel">
+                <label class="informe-modelo">
+                    <input type="radio" name="infFinFuente" value="sans" ${(!cfg.fuente || cfg.fuente === 'sans') ? 'checked' : ''} onchange="actualizarVistaPreviaInforme()">
+                    <span class="informe-modelo-card"><span class="fuente-muestra fuente-sans">Aa</span><b>Sans</b><small>Moderna</small></span>
+                </label>
+                <label class="informe-modelo">
+                    <input type="radio" name="infFinFuente" value="serif" ${cfg.fuente === 'serif' ? 'checked' : ''} onchange="actualizarVistaPreviaInforme()">
+                    <span class="informe-modelo-card"><span class="fuente-muestra fuente-serif">Aa</span><b>Serif</b><small>Cl&aacute;sica</small></span>
+                </label>
+                <label class="informe-modelo">
+                    <input type="radio" name="infFinFuente" value="mono" ${cfg.fuente === 'mono' ? 'checked' : ''} onchange="actualizarVistaPreviaInforme()">
+                    <span class="informe-modelo-card"><span class="fuente-muestra fuente-mono">Aa</span><b>Mono</b><small>T&eacute;cnica</small></span>
+                </label>
+            </div>
+        </div>
+        <div class="form-group">
+            <span class="form-label">Vista previa</span>
+            <iframe id="infFinVistaPrevia" class="informe-preview" title="Vista previa del informe" sandbox="allow-same-origin"></iframe>
+            <small class="form-text">Así quedará la portada y el contenido. Cambia modelo, tipografía, logo o fechas y la vista se actualiza.</small>
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label for="infFinGeneradoPor">Generado por</label><input type="text" id="infFinGeneradoPor" value="${_escInforme(cfg.generadoPor || cfg.elaboradoPor || _usuarioActualInforme())}" maxlength="120" placeholder="Responsable del documento"></div>
+            <div class="form-group"><label for="infFinVersion">Versión del documento</label><input type="text" id="infFinVersion" value="${_escInforme(cfg.versionDocumento || '1.0')}" maxlength="20"></div>
+        </div>
+        <div class="form-group">
+            <label for="infFinDescripcionRevision">Descripción de la revisión</label>
+            <input type="text" id="infFinDescripcionRevision" value="${_escInforme(cfg.descripcionRevision || 'Emisión inicial del informe')}" maxlength="240">
+        </div>
+        <div class="form-group">
             <label for="infFinDestinatario">Empresa destinataria</label>
             <input type="text" id="infFinDestinatario" value="${_escInforme(destinatario)}" maxlength="120" placeholder="Nombre de la empresa/cliente">
         </div>
@@ -1396,6 +1445,11 @@ function abrirInformeFinanciero() {
             <label for="infFinNotas">Notas financieras (opcional)</label>
             <textarea id="infFinNotas" rows="3" maxlength="2000" placeholder="Condiciones, hitos de cobro, riesgos financieros…">${_escInforme(cfg.notas || '')}</textarea>
         </div>
+        <div class="form-row">
+            <div class="form-group"><label for="infFinElaboradoPor">Elaborado por</label><input type="text" id="infFinElaboradoPor" value="${_escInforme(cfg.elaboradoPor || cfg.generadoPor || _usuarioActualInforme())}" maxlength="120" placeholder="Quien lo hace"></div>
+            <div class="form-group"><label for="infFinRevisadoPor">Revisado por</label><input type="text" id="infFinRevisadoPor" value="${_escInforme(cfg.revisadoPor || '')}" maxlength="120" placeholder="Quien lo revisa"></div>
+            <div class="form-group"><label for="infFinAprobadoPor">Aprobado por</label><input type="text" id="infFinAprobadoPor" value="${_escInforme(cfg.aprobadoPor || '')}" maxlength="120" placeholder="Quien lo aprueba"></div>
+        </div>
         <div class="modal-footer-actions">
             <button type="button" class="btn btn-secondary" onclick="cerrarModalGeneric()">Cancelar</button>
             <button type="button" class="btn btn-primary" onclick="generarInformeFinanciero()">Generar informe</button>
@@ -1408,13 +1462,19 @@ function abrirInformeFinanciero() {
     if (modal && typeof window.abrirModalAccesible === 'function') window.abrirModalAccesible(modal);
     _pintarVistaLogoInforme();
     actualizarVistaModeloInforme();
+    modal.querySelectorAll('input:not([type="file"]), textarea, select').forEach(el => {
+        el.addEventListener('input', actualizarVistaPreviaInforme);
+        el.addEventListener('change', actualizarVistaPreviaInforme);
+    });
+    actualizarVistaPreviaInforme();
     const dest = document.getElementById('infFinDestinatario');
     if (dest) dest.focus();
 }
 
 function _htmlInformeFinanciero(d) {
-    const { codigo, nombreProyecto, destinatario, fechaInicio, fechaFinPlan: fechaFin, fechaInforme, notas, estadoTexto, moneda, condicionesPago, precioVentaTexto, logoSrc, totales, filas, hitosCobro, graficoDataUrl } = d || {};
+    const { codigo, nombreProyecto, destinatario, fechaInicio, fechaFinPlan: fechaFin, fechaInforme, notas, estadoTexto, moneda, condicionesPago, precioVentaTexto, logoSrc, totales, filas, hitosCobro, graficoDataUrl, generadoPor, versionDocumento, descripcionRevision, elaboradoPor, revisadoPor, aprobadoPor } = d || {};
     const modelo = ['standard', 'elegante', 'premium'].includes(d && d.modelo) ? d.modelo : 'standard';
+    const fuente = ['sans', 'serif', 'mono'].includes(d && d.fuente) ? d.fuente : 'sans';
     const esc = _escInforme;
     // La ventana del informe no hereda la ruta de la app: el logo por defecto va absoluto.
     let logoSrcAbs = logoSrc || '';
@@ -1484,12 +1544,28 @@ function _htmlInformeFinanciero(d) {
     body.modelo-premium h2 { color: #0F2A44; }
     body.modelo-premium table.datos th { background: #0F2A44; color: #FFFFFF; }
     body.modelo-premium .kpi .valor { color: #0F2A44; }
+
+    /* --- Tipografía elegida (se aplica sobre el modelo) --- */
+    body.fuente-sans { font-family: 'Segoe UI', Arial, Helvetica, sans-serif; }
+    body.fuente-serif { font-family: Georgia, 'Times New Roman', serif; }
+    body.fuente-mono { font-family: 'Courier New', Courier, monospace; }
+    body.fuente-sans .portada h1, body.fuente-sans h2 { font-family: 'Segoe UI', Arial, Helvetica, sans-serif; }
+    body.fuente-serif .portada h1, body.fuente-serif h2 { font-family: Georgia, 'Times New Roman', serif; }
+    body.fuente-mono .portada h1, body.fuente-mono h2 { font-family: 'Courier New', Courier, monospace; }
+
+    .confidencialidad { border-left: 4px solid #DC2626; background: #FEF2F2; padding: 12px 14px; font-size: 12px; line-height: 1.55; margin: 4px 0 18px; page-break-inside: avoid; }
+    body.modelo-premium .confidencialidad { background: #FFF7ED; }
+    .indice { list-style: none; padding: 0; margin: 0 0 18px; font-size: 13px; }
+    .indice li { padding: 6px 2px; border-bottom: 1px dotted #CBD5E1; }
+    .indice a { color: inherit; text-decoration: none; }
+    .indice a::after { content: target-counter(attr(href), page); float: right; color: #64748B; }
+    td.firma { min-width: 180px; }
     .positivo { color: #047857 !important; }
     .nota { white-space: pre-wrap; font-size: 12px; line-height: 1.5; }
     .meta { font-size: 11px; color: #64748B; margin-bottom: 8px; }
     footer { margin-top: 20px; font-size: 10px; color: #94A3B8; border-top: 1px solid #E2E8F0; padding-top: 8px; }
 </style></head>
-<body class="modelo-${modelo}">
+<body class="modelo-${modelo} fuente-${fuente}">
 <section class="portada">
     ${logoHtml}
     <div class="eyebrow">PMI Mind · Gestión financiera</div>
@@ -1507,7 +1583,46 @@ function _htmlInformeFinanciero(d) {
     <div class="empresa-emisora">Estado: ${esc(estadoTexto)} · Moneda base: ${esc(moneda)}</div>
 </section>
 
-<h2>Resumen financiero</h2>
+<h2 id="historico">Histórico de revisiones</h2>
+<table class="datos">
+    <thead><tr><th>Versión del documento</th><th>Fecha</th><th>Descripción</th><th>Responsable(s)</th></tr></thead>
+    <tbody><tr>
+        <td>${esc(versionDocumento || '1.0')}</td>
+        <td>${esc(_fechaInforme(fechaInforme))}</td>
+        <td>${esc(descripcionRevision || 'Emisión inicial del informe')}</td>
+        <td>${esc(generadoPor || elaboradoPor || '—')}</td>
+    </tr></tbody>
+</table>
+
+<div class="confidencialidad">
+    <strong>Documento confidencial.</strong>
+    Este documento es confidencial y propiedad de ${esc(generadoPor || elaboradoPor || 'su autor')}.
+    Queda prohibida su reproducción, distribución o comunicación a terceros sin autorización expresa del propietario,
+    salvo para la finalidad para la que fue emitido.
+</div>
+
+<h2 id="firmas">Control de firmas</h2>
+<table class="datos">
+    <thead><tr><th>Rol</th><th>Nombre</th><th>Firma</th><th>Fecha</th></tr></thead>
+    <tbody>
+        <tr><td>Elaborado por</td><td>${esc(elaboradoPor || generadoPor || 'Pendiente')}</td><td class="firma">&nbsp;</td><td>${esc((elaboradoPor || generadoPor) ? _fechaInforme(fechaInforme) : '')}</td></tr>
+        <tr><td>Revisado por</td><td>${esc(revisadoPor || 'Pendiente')}</td><td class="firma">&nbsp;</td><td></td></tr>
+        <tr><td>Aprobado por</td><td>${esc(aprobadoPor || 'Pendiente')}</td><td class="firma">&nbsp;</td><td></td></tr>
+    </tbody>
+</table>
+
+<h2 id="indice">Índice</h2>
+<ol class="indice">
+    <li><a href="#historico">Histórico de revisiones</a></li>
+    <li><a href="#firmas">Control de firmas</a></li>
+    <li><a href="#resumen">Resumen financiero</a></li>
+    ${graficoDataUrl ? '<li><a href="#grafico">Gráfico de flujo de caja</a></li>' : ''}
+    ${hitosCobro.length ? '<li><a href="#hitos">Hitos de cobro</a></li>' : ''}
+    <li><a href="#flujo">Flujo de caja mensual</a></li>
+    ${notas ? '<li><a href="#notas">Notas financieras</a></li>' : ''}
+</ol>
+
+<h2 id="resumen">Resumen financiero</h2>
 <div class="meta">Fecha de corte: ${esc(_fechaInforme(fechaInforme))} · Moneda: ${esc(moneda)} · Proyecto: ${esc(nombreProyecto)}</div>
 <div class="kpis">
     <div class="kpi"><div class="label">Coste total</div><div class="valor">${esc(totales.costeTotal || 'Sin datos')}</div></div>
@@ -1525,23 +1640,23 @@ function _htmlInformeFinanciero(d) {
     ${condicionesPago ? `<tr><td>Condiciones de pago</td><td>${esc(condicionesPago)}</td></tr>` : ''}
 </table>
 
-${graficoDataUrl ? `<h2>Gráfico de flujo de caja</h2>
+${graficoDataUrl ? `<h2 id="grafico">Gráfico de flujo de caja</h2>
 <img class="grafico-cashflow" src="${esc(graficoDataUrl)}" alt="Gráfico de flujo de caja del proyecto">` : ''}
 
-${hitosCobro.length ? `<h2>Hitos de cobro</h2>
+${hitosCobro.length ? `<h2 id="hitos">Hitos de cobro</h2>
 <table class="datos">
     <tr><th>Hito</th><th>Periodo</th><th>%</th><th class="num">Importe</th><th>Método</th></tr>
     ${hitosCobro.map(h => `<tr><td>${esc(h.nombre)}</td><td>${esc(h.mes)}</td><td>${esc(h.porcentaje)}</td><td class="num">${esc(h.importe)}</td><td>${esc(h.metodo)}</td></tr>`).join('')}
 </table>` : ''}
 
-<h2>Flujo de caja mensual</h2>
+<h2 id="flujo">Flujo de caja mensual</h2>
 ${filas.length ? `<table class="datos">
     <thead><tr><th>Periodo</th><th class="num">Ingresos</th><th class="num">Gastos</th><th class="num">Neto</th><th class="num">Acumulado</th></tr></thead>
     <tbody>${filas.map(f => `<tr><td>${esc(f.periodo)}</td><td class="num">${esc(f.ingresos)}</td><td class="num">${esc(f.gastos)}</td><td class="num">${esc(f.neto)}</td><td class="num">${esc(f.acumulado)}</td></tr>`).join('')}</tbody>
     <tfoot><tr><td>TOTAL</td><td class="num">${esc(totales.totalIngresos)}</td><td class="num">${esc(totales.totalGastos)}</td><td class="num">${esc(totales.totalNeto)}</td><td></td></tr></tfoot>
 </table>` : '<p class="meta">Sin movimientos de cashflow registrados.</p>'}
 
-${notas ? `<h2>Notas financieras</h2><p class="nota">${esc(notas)}</p>` : ''}
+${notas ? `<h2 id="notas">Notas financieras</h2><p class="nota">${esc(notas)}</p>` : ''}
 
 <footer>PMI Mind · Informe financiero generado el ${esc(_fechaInforme(fechaInforme))}. Los importes proceden del cashflow del proyecto a la fecha de corte indicada.</footer>
 <script>window.onload = function () { setTimeout(function () { window.print(); }, 500); };<\/script>
@@ -1565,62 +1680,80 @@ async function _logoInformeComoDataUrl(src) {
     }
 }
 
+/** Lee la configuración actual del modal y compone los datos del informe. */
+function _leerDatosInformeFinanciero() {
+    const valor = id => { const el = document.getElementById(id); return el ? (el.value || '').trim() : ''; };
+    const modeloEl = document.querySelector('input[name="infFinModelo"]:checked');
+    const fuenteEl = document.querySelector('input[name="infFinFuente"]:checked');
+    const estado = (typeof normalizarEstadoProyecto === 'function')
+        ? normalizarEstadoProyecto(proyecto.estado)
+        : (proyecto.estado || 'en_curso');
+    const moneda = proyecto.monedaBase || 'EUR';
+    const generadoPor = valor('infFinGeneradoPor') || _usuarioActualInforme();
+    return {
+        codigo: '',
+        modelo: (modeloEl && ['standard', 'elegante', 'premium'].includes(modeloEl.value)) ? modeloEl.value : 'standard',
+        fuente: (fuenteEl && ['sans', 'serif', 'mono'].includes(fuenteEl.value)) ? fuenteEl.value : 'sans',
+        nombreProyecto: proyecto.nombre || 'Proyecto',
+        destinatario: valor('infFinDestinatario'),
+        fechaInicio: valor('infFinFechaInicio'),
+        fechaFinPlan: valor('infFinFechaFin'),
+        fechaInforme: valor('infFinFechaInforme') || new Date().toISOString().slice(0, 10),
+        notas: valor('infFinNotas'),
+        generadoPor,
+        versionDocumento: valor('infFinVersion') || '1.0',
+        descripcionRevision: valor('infFinDescripcionRevision') || 'Emisión inicial del informe',
+        elaboradoPor: valor('infFinElaboradoPor') || generadoPor,
+        revisadoPor: valor('infFinRevisadoPor'),
+        aprobadoPor: valor('infFinAprobadoPor'),
+        estadoTexto: estado === 'cerrado' ? 'Cerrado' : (estado === 'planificado' ? 'Planificado' : 'En curso'),
+        moneda,
+        monedaVenta: proyecto.monedaVenta || moneda,
+        condicionesPago: proyecto.condicionesPago || '',
+        precioVentaTexto: (typeof formatearMoneda === 'function') ? formatearMoneda(Number(proyecto.precioVenta) || 0, proyecto.monedaVenta || moneda) : '',
+        logoSrc: _srcLogoInforme(),
+        totales: _totalesCashflowInforme(),
+        filas: _filasCashflowInforme(),
+        hitosCobro: _hitosCobroInforme(),
+        graficoDataUrl: _capturarGraficoCashflow()
+    };
+}
+
+let _previaTimer = null;
+/** Actualiza la vista previa del modal con los valores actuales (con debounce). */
+function actualizarVistaPreviaInforme() {
+    const iframe = document.getElementById('infFinVistaPrevia');
+    if (!iframe) return;
+    clearTimeout(_previaTimer);
+    _previaTimer = setTimeout(() => {
+        try {
+            const datos = _leerDatosInformeFinanciero();
+            const html = _htmlInformeFinanciero(datos).replace(/<script>[\s\S]*?<\/script>/g, '');
+            iframe.srcdoc = html;
+        } catch (e) {
+            console.warn('[Informe financiero] Vista previa no disponible:', e);
+        }
+    }, 250);
+}
+
 async function generarInformeFinanciero() {
     if (typeof proyecto === 'undefined' || !proyecto) {
         mostrarToast('No hay proyecto abierto', 'error');
         return;
     }
-    const valor = id => { const el = document.getElementById(id); return el ? (el.value || '').trim() : ''; };
-    const destinatario = valor('infFinDestinatario');
-    const fechaInicio = valor('infFinFechaInicio');
-    const fechaFin = valor('infFinFechaFin');
-    const fechaInforme = valor('infFinFechaInforme') || new Date().toISOString().slice(0, 10);
-    const notas = valor('infFinNotas');
-    if (!destinatario) {
+    const datosInforme = _leerDatosInformeFinanciero();
+    if (!datosInforme.destinatario) {
         mostrarToast('Indica la empresa destinataria del informe', 'error');
         const campo = document.getElementById('infFinDestinatario');
         if (campo) campo.focus();
         return;
     }
-    const modeloEl = document.querySelector('input[name="infFinModelo"]:checked');
-    const modelo = (modeloEl && ['standard', 'elegante', 'premium'].includes(modeloEl.value)) ? modeloEl.value : 'standard';
+    const { notas, modelo, fuente, generadoPor, versionDocumento, descripcionRevision, elaboradoPor, revisadoPor, aprobadoPor } = datosInforme;
     // El logo por defecto se incrusta como imagen: la ventana del informe no hereda la ruta.
-    const logoResuelto = await _logoInformeComoDataUrl(_srcLogoInforme());
-    if (logoResuelto.startsWith('data:')) { _logoInformeActual = logoResuelto; _logoInformeUsarWip = false; }
-    _guardarInformeFinanciero({ destinatario, notas, modelo });
+    const logoResuelto = await _logoInformeComoDataUrl(datosInforme.logoSrc);
+    if (logoResuelto.startsWith('data:')) { _logoInformeActual = logoResuelto; _logoInformeUsarWip = false; datosInforme.logoSrc = logoResuelto; }
+    _guardarInformeFinanciero({ destinatario: datosInforme.destinatario, notas, modelo, fuente, generadoPor, versionDocumento, descripcionRevision, elaboradoPor, revisadoPor, aprobadoPor });
 
-    // No recalcular aquí: reiniciaría la animación del gráfico antes de capturarlo.
-    // Los datos ya se recalcularon al abrir el modal.
-    const totales = _totalesCashflowInforme();
-    const filas = _filasCashflowInforme();
-    const graficoDataUrl = _capturarGraficoCashflow();
-    const hitosCobro = _hitosCobroInforme();
-    const estado = (typeof normalizarEstadoProyecto === 'function')
-        ? normalizarEstadoProyecto(proyecto.estado)
-        : (proyecto.estado || 'en_curso');
-    const estadoTexto = estado === 'cerrado' ? 'Cerrado' : (estado === 'planificado' ? 'Planificado' : 'En curso');
-    const moneda = proyecto.monedaBase || 'EUR';
-    const srcLogo = _srcLogoInforme();
-    const datosInforme = {
-        codigo: '',
-        modelo,
-        nombreProyecto: proyecto.nombre || 'Proyecto',
-        destinatario,
-        fechaInicio,
-        fechaFinPlan: fechaFin,
-        fechaInforme,
-        notas,
-        estadoTexto,
-        moneda,
-        monedaVenta: proyecto.monedaVenta || moneda,
-        condicionesPago: proyecto.condicionesPago || '',
-        precioVentaTexto: (typeof formatearMoneda === 'function') ? formatearMoneda(Number(proyecto.precioVenta) || 0, proyecto.monedaVenta || moneda) : '',
-        logoSrc: srcLogo,
-        totales,
-        filas,
-        hitosCobro,
-        graficoDataUrl
-    };
     const registro = _registrarInformeFinanciero(datosInforme);
     const ventana = window.open('', '_blank');
     if (!ventana) {
@@ -1751,6 +1884,7 @@ async function eliminarInformeFinanciero(id) {
 
 window.abrirInformeFinanciero = abrirInformeFinanciero;
 window.actualizarVistaModeloInforme = actualizarVistaModeloInforme;
+window.actualizarVistaPreviaInforme = actualizarVistaPreviaInforme;
 window.abrirRegistroInformesFinancieros = abrirRegistroInformesFinancieros;
 window.abrirInformeFinancieroRegistrado = abrirInformeFinancieroRegistrado;
 window.eliminarInformeFinanciero = eliminarInformeFinanciero;

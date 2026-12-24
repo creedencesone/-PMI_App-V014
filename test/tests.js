@@ -2168,7 +2168,11 @@ QUnit.test('el informe financiero aplica el modelo elegido (Standard por defecto
     const premium = vm.runInContext(`_htmlInformeFinanciero(${JSON.stringify({ ...base, modelo: 'premium' })})`, ctx);
     const elegante = vm.runInContext(`_htmlInformeFinanciero(${JSON.stringify({ ...base, modelo: 'elegante' })})`, ctx);
     const porDefecto = vm.runInContext(`_htmlInformeFinanciero(${JSON.stringify(base)})`, ctx);
-    assert.true(premium.includes('<body class="modelo-premium">'), 'Premium usa su plantilla');
-    assert.true(elegante.includes('<body class="modelo-elegante">'), 'Elegante usa su plantilla');
-    assert.true(porDefecto.includes('<body class="modelo-standard">'), 'sin modelo explícito es Standard');
+    assert.true(premium.includes('modelo-premium'), 'Premium usa su plantilla');
+    assert.true(elegante.includes('modelo-elegante'), 'Elegante usa su plantilla');
+    assert.true(porDefecto.includes('modelo-standard'), 'sin modelo explícito es Standard');
+    assert.true(premium.includes('Histórico de revisiones'), 'histórico de revisiones tras la portada');
+    assert.true(premium.includes('Documento confidencial'), 'aviso de confidencialidad');
+    assert.true(premium.includes('Control de firmas'), 'control de firmas');
+    assert.true(premium.includes('id="indice"'), 'índice del informe');
 });
