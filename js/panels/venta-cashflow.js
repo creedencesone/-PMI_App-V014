@@ -1481,9 +1481,8 @@ function _htmlInformeFinanciero(d) {
     if (logoSrcAbs && !/^(data:|https?:|\/)/.test(logoSrcAbs)) {
         try { logoSrcAbs = new URL(logoSrcAbs, document.baseURI).href; } catch { /* se deja tal cual */ }
     }
+    // El histórico y las firmas son páginas previas: no se numeran ni van al índice.
     const sesionesInforme = [
-        { id: 'historico', titulo: 'Histórico de revisiones' },
-        { id: 'firmas', titulo: 'Control de firmas' },
         { id: 'resumen', titulo: 'Resumen financiero' },
         ...(graficoDataUrl ? [{ id: 'grafico', titulo: 'Gráfico de flujo de caja' }] : []),
         ...(hitosCobro && hitosCobro.length ? [{ id: 'hitos', titulo: 'Hitos de cobro' }] : []),
@@ -1622,7 +1621,7 @@ function _htmlInformeFinanciero(d) {
     <div class="empresa-emisora">Estado: ${esc(estadoTexto)} · Moneda base: ${esc(moneda)}</div>
 </section>
 
-<h2 id="historico">${numSesion('historico')}. Histórico de revisiones</h2>
+<h2 id="historico">Histórico de revisiones</h2>
 <table class="datos">
     <thead><tr><th>Versión del documento</th><th>Fecha</th><th>Descripción</th><th>Responsable(s)</th></tr></thead>
     <tbody><tr>
@@ -1640,7 +1639,7 @@ function _htmlInformeFinanciero(d) {
     salvo para la finalidad para la que fue emitido.
 </div>
 
-<h2 id="firmas">${numSesion('firmas')}. Control de firmas</h2>
+<h2 id="firmas">Control de firmas</h2>
 <table class="datos">
     <thead><tr><th>Rol</th><th>Nombre</th><th>Firma</th><th>Fecha</th></tr></thead>
     <tbody>

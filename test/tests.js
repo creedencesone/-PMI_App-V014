@@ -2176,10 +2176,10 @@ QUnit.test('el informe financiero aplica el modelo elegido (Standard por defecto
     assert.true(premium.includes('Control de firmas'), 'control de firmas');
     assert.true(premium.includes('id="indice"'), 'índice del informe');
     assert.true(premium.includes('class="indice-pagina"'), 'el índice muestra la página de cada apartado');
-    assert.true(premium.includes('>1<'), 'histórico y firmas están en la página 1');
     assert.true(premium.includes('>3<'), 'el resumen empieza en la página 3 (tras el índice)');
-    assert.true(premium.includes('1. Histórico de revisiones'), 'la primera sesión va numerada en el índice');
-    assert.true(premium.includes('3. Resumen financiero'), 'el resumen va numerado tras histórico y firmas');
+    assert.true(premium.includes('1. Resumen financiero'), 'el primer apartado del índice es el resumen');
+    assert.false(premium.includes('>1. Histórico de revisiones<'), 'el histórico no va al índice');
+    assert.false(premium.includes('>2. Control de firmas<'), 'las firmas no van al índice');
     assert.true(premium.includes('#indice { page-break-before: always; }'), 'el índice empieza en página nueva');
     assert.true(premium.includes('.indice { page-break-after: always; }'), 'salto de página tras el índice');
     assert.true(premium.includes('@bottom-center'), 'fecha del documento en el pie centrado');
