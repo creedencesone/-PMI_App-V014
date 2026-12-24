@@ -610,6 +610,38 @@ function guardarMaterial() {
     guardarProyecto();
     renderizarMateriales();
 
+    // Agregar tarea al cronograma Gantt si el material tiene plazo de suministro
+    if (nuevoMaterial.plazoSuministro && nuevoMaterial.plazoSuministro > 0) {
+        const tareasExistentes = proyecto.elementosGantt || [];
+        const idMaterial = nuevoMaterial.id;
+        const yaExiste = tareasExistentes.some(t => t.tipo === 'material' && t.nombre === nuevoMaterial.nombre);
+        if (!yaExiste) {
+            const fechaBase = proyecto.fechaInicio ? new Date(proyecto.fechaInicio) : new Date();
+            const mesCompra = nuevoMaterial.mes || 1;
+            // Calcular fecha de inicio: fecha base + (mesCompra - 1) meses
+            const fechaInicio = new Date(fechaBase);
+            fechaInicio.setMonth(fechaInicio.getMonth() + (mesCompra - 1));
+            const inicioStr = fechaInicio.toISOString().split('T')[0];
+            const nuevo = {
+                id: 'mat_' + idMaterial,
+                tipo: 'material',
+                nombre: nuevoMaterial.nombre,
+                inicio: inicioStr,
+                duracion: nuevoMaterial.plazoSuministro,
+                progreso: 0,
+                responsable: '',
+                dependeDe: [],
+                recursoAsignado: null,
+                costeEstimado: 0,
+                costeReal: 0,
+                predecesores: []
+            };
+            tareasExistentes.push(nuevo);
+            proyecto.elementosGantt = tareasExistentes;
+            if (typeof autoScheduler === 'function') autoScheduler(proyecto.elementosGantt);
+        }
+    }
+
     if (esAgile && typeof calcularCostesPorSprint === 'function') {
         setTimeout(() => calcularCostesPorSprint(), 500);
     }
