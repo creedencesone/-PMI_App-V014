@@ -107,6 +107,7 @@
                 <td>${formatearMoneda(costeEnvioConv)}</td>
                 <td>${arancelInfo}</td>
                 <td class="u-text-center">${condicionesPagoHtml}</td>
+                <td class="u-text-center"><span class="badge-${m.estado === 'recibido' ? 'completado' : m.estado === 'completo' ? 'progress' : 'pedido'}" style="background: ${m.estado === 'recibido' ? 'rgba(0,168,89,0.2)' : m.estado === 'completo' ? 'rgba(99,102,241,0.2)' : 'rgba(255,140,0,0.2)'};">${m.estado || 'pedido'}</span></td>
                 <td>
                     <span class="edit-btn" onclick="editarMaterial(${m.id})"></span>
                     <span class="delete-btn" onclick="eliminarMaterial(${m.id})"></span>
@@ -216,6 +217,16 @@ function abrirModalMaterial() {
                     <label> Mes de compra</label>
                     <input type="number" id="matMes" value="1" min="1" max="36" class="u-select-glass">
                     <small class="u-fs-10 u-color-muted">Mes planificado para la compra</small>
+                </div>
+                <div class="form-group">
+                    <label> Estado</label>
+                    <select id="matEstado" class="u-select-glass">
+                        <option value="pedido">Pedido</option>
+                        <option value="parcial">Parcial</option>
+                        <option value="recibido">Recibido</option>
+                        <option value="completo">Completo</option>
+                    </select>
+                    <small class="u-fs-10 u-color-muted">Estado actual de la compra</small>
                 </div>
             </div>
         `;
@@ -577,14 +588,17 @@ function guardarMaterial() {
         nuevoMaterial.historiaAsociada = document.getElementById('matHistoriaAsociada')?.value || '';
         nuevoMaterial.mes = null;
         nuevoMaterial.tipoGestion = 'agile';
+        nuevoMaterial.estado = 'pedido';
     } else {
         nuevoMaterial.mes = parseInt(document.getElementById('matMes').value);
         nuevoMaterial.sprint = null;
         nuevoMaterial.historiaAsociada = null;
         nuevoMaterial.tipoGestion = 'cascada';
+        nuevoMaterial.estado = 'pedido';
     }
 
-    // Guardar o actualizar
+    // Asegurar que el estado tenga un valor válido
+    if (!nuevoMaterial.estado) nuevoMaterial.estado = 'pedido';
     if (id) {
         let index = proyecto.materiales.findIndex(m => m.id === parseInt(id));
         if (index !== -1) proyecto.materiales[index] = nuevoMaterial;
