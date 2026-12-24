@@ -120,7 +120,7 @@ function abrirModalMaterial() {
 
     // Obtener valores por defecto
     const hoy = new Date().toISOString().split('T')[0];
-    const monedaPorDefecto = proyecto.monedaBase || 'EUR';
+    const monedaPorDefecto = (proyecto.monedaBase && MONEDAS[proyecto.monedaBase]) ? proyecto.monedaBase : 'EUR';
 
     let modalHtml = `
         <div class="modal-content modal-lg" style="max-width: 750px;">
@@ -161,7 +161,7 @@ function abrirModalMaterial() {
                 <div class="form-group">
                     <label>Moneda</label>
                     <select id="matMoneda" class="u-select-glass">
-                        ${Object.keys(MONEDAS).map(m => `<option value="${m}" ${m === monedaPorDefecto ? 'selected' : ''}>${m} - ${MONEDAS[m]}</option>`).join('')}
+                        ${Object.keys(MONEDAS).map(m => `<option value="${m}" ${m === monedaPorDefecto ? 'selected' : ''}>${m} - ${(MONEDAS[m] && MONEDAS[m].nombre) || MONEDAS[m]}</option>`).join('')}
                     </select>
                 </div>
             </div>
@@ -705,7 +705,7 @@ function guardarMaterial() {
                 <div class="form-group">
                     <label>Moneda</label>
                     <select id="matMoneda" class="u-select-glass">
-                        ${Object.keys(MONEDAS).map(m => `<option value="${m}" ${material.moneda === m ? 'selected' : ''}>${m} - ${MONEDAS[m]}</option>`).join('')}
+                        ${Object.keys(MONEDAS).map(m => { const sel = material.moneda ? material.moneda === m : m === ((proyecto.monedaBase && MONEDAS[proyecto.monedaBase]) ? proyecto.monedaBase : 'EUR'); return `<option value="${m}" ${sel ? 'selected' : ''}>${m} - ${MONEDAS[m].nombre || MONEDAS[m]}</option>`; }).join('')}
                     </select>
                 </div>
             </div>
@@ -1173,7 +1173,7 @@ function guardarMaterial() {
         }
 
         function mostrarPreviewPDF(items) {
-            const monedaPorDefecto = proyecto.monedaBase || 'EUR';
+            const monedaPorDefecto = (proyecto.monedaBase && MONEDAS[proyecto.monedaBase]) ? proyecto.monedaBase : 'EUR';
             let html = `
                 <div class="modal-content" style="max-width: 900px; max-height: 85vh; overflow-y: auto;">
                     <div class="modal-header">

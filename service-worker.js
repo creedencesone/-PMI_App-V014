@@ -1,4 +1,4 @@
-const CACHE = 'pmi-mind-v95';
+const CACHE = 'pmi-mind-v96';
 const PRECACHE_URLS = [
     // BEGIN GENERATED PRECACHE
     '/',
@@ -49,7 +49,7 @@ const PRECACHE_URLS = [
     '/js/panels/edt-panel.js?v=20261223g',
     '/js/panels/entregables.js?v=20261222e',
     '/js/panels/equipo-servicios.js?v=20261223g',
-    '/js/panels/financiero-monedas.js?v=20261224m',
+    '/js/panels/financiero-monedas.js?v=20261224n',
     '/js/panels/gantt.js?v=20261223g',
     '/js/panels/garantia-viajes-avales.js?v=20261223g',
     '/js/panels/grafico-monedas.js?v=20261121l',
@@ -59,7 +59,7 @@ const PRECACHE_URLS = [
     '/js/panels/informe-ejecutivo.js?v=20261223d',
     '/js/panels/logistica-3d.js?v=20261223g',
     '/js/panels/manual.js?v=20261121l',
-    '/js/panels/materiales.js?v=20261223g',
+    '/js/panels/materiales.js?v=20261224n',
     '/js/panels/montecarlo.js?v=20261121l',
     '/js/panels/navegacion-auth.js?v=20261223i',
     '/js/panels/organigrama.js?v=20261223g',

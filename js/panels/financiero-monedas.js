@@ -841,9 +841,9 @@ function actualizarTiposCambioUI() {
     // Solo las monedas del proyecto a la vista; el resto, plegado.
     const relevantes = monedasRelevantesProyecto();
     const principales = entradas.filter(([m]) => relevantes.has(m));
-    const otras = entradas.filter(([m]) => !relevantes.has(m));
     const configuradas = new Set(entradas.map(([m]) => m));
-    const sinTasa = Object.keys(typeof MONEDAS !== 'undefined' ? MONEDAS : {}).filter(m => !configuradas.has(m));
+    // Solo se avisa de las monedas relevantes del proyecto que no tienen tasa.
+    const sinTasa = [...relevantes].filter(m => !configuradas.has(m));
 
     container.innerHTML = `
         <table class="data-table tasas-table">
@@ -855,10 +855,6 @@ function actualizarTiposCambioUI() {
             </thead>
             <tbody>${principales.map(filaTasa).join('') || '<tr><td colspan="2">Ninguna moneda del proyecto tiene tasa todavía.</td></tr>'}</tbody>
         </table>
-        ${otras.length ? `<details class="tasas-otras">
-            <summary>Otras monedas (${otras.length})</summary>
-            <table class="data-table tasas-table"><tbody>${otras.map(filaTasa).join('')}</tbody></table>
-        </details>` : ''}
         <div class="table-footer">
             <span>${entradas.length} con tasa · ${principales.length} del proyecto</span>
             <span class="fuente-badge">Fuente: ${getFuenteDetalle()}</span>
