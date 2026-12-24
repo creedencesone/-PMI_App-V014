@@ -6872,3 +6872,8 @@ html:not([data-theme="light"]) .pm-col-green .pm-col-subtitle { color: #FFFFFF !
 .tasas-otras summary { cursor: pointer; font-size: 12px; color: var(--text-muted, #9CA3AF); padding: 6px 2px; }
 .tasas-otras summary:hover { color: var(--text-primary, inherit); }
 .tasas-otras .tasas-table { margin-top: 6px; }
+
+/* Informe financiero: vista previa del logo del destinatario */
+.informe-logo-preview { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-bottom: 10px; padding: 12px; border: 1px dashed var(--border-color, rgba(127, 127, 127, .35)); border-radius: 10px; }
+.informe-logo-preview img { max-width: 240px; max-height: 72px; object-fit: contain; }
+.informe-logo-preview span { font-size: 11px; color: var(--text-muted, #9CA3AF); }

@@ -2093,3 +2093,31 @@ QUnit.test('sin tasa no se inventa ni se escribe en la configuración', assert =
     aBase(100, 'USD', 'EUR');
     assert.false(tasasFaltantes().includes('USD'), 'una moneda con tasa no se registra');
 });
+
+QUnit.module('Informe financiero');
+
+QUnit.test('los hitos de cobro del informe se ordenan por mes', assert => {
+    const fs = process.getBuiltinModule('fs');
+    const path = process.getBuiltinModule('path');
+    const vm = process.getBuiltinModule('vm');
+    const contexto = {
+        console: { log() {}, warn() {}, error() {} },
+        localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+        formatearMoneda: (v, m) => `${v} ${m || ''}`,
+        convertirEntreMonedas: v => v,
+        proyecto: {
+            monedaBase: 'EUR', monedaVenta: 'EUR', precioVenta: 100000,
+            hitosFinancieros: [
+                { nombre: 'Entrega', mes: 12, porcentaje: 70, metodoPago: 'lc' },
+                { nombre: 'Anticipo', mes: 1, porcentaje: 30 }
+            ]
+        }
+    };
+    contexto.window = contexto;
+    const ctx = vm.createContext(contexto);
+    vm.runInContext(fs.readFileSync(path.join(process.cwd(), 'js/panels/venta-cashflow.js'), 'utf8'), ctx, { filename: 'venta-cashflow.js' });
+    const hitos = JSON.parse(vm.runInContext('JSON.stringify(_hitosCobroInforme())', ctx));
+    assert.strictEqual(hitos[0].nombre, 'Anticipo', 'primero el mes 1');
+    assert.strictEqual(hitos[1].metodo, 'Carta de crédito');
+    assert.strictEqual(vm.runInContext('_fechaInforme("")', ctx), 'No registrada');
+});

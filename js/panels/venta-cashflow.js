@@ -1125,3 +1125,355 @@ async function eliminarSeguro(index) {
         // ============================================
         // STAKEHOLDERS
         // ============================================
+// ============================================================
+// Informe financiero del proyecto — portada ejecutiva + cashflow
+// ============================================================
+
+let _logoInformeActual = '';
+let _logoInformeUsarWip = true;
+
+function _claveInformeFinanciero() {
+    const id = (typeof proyecto !== 'undefined' && proyecto && proyecto.id != null) ? proyecto.id : 'global';
+    return `pmi_informe_financiero_${id}`;
+}
+
+function _cargarInformeFinanciero() {
+    try {
+        const cfg = JSON.parse(localStorage.getItem(_claveInformeFinanciero()) || 'null');
+        if (cfg && typeof cfg === 'object') {
+            _logoInformeActual = typeof cfg.logoDataUrl === 'string' ? cfg.logoDataUrl : '';
+            _logoInformeUsarWip = cfg.usarWip !== false;
+            return cfg;
+        }
+    } catch { /* configuración anterior no válida */ }
+    _logoInformeActual = '';
+    _logoInformeUsarWip = true;
+    return {};
+}
+
+function _guardarInformeFinanciero(cfg) {
+    try {
+        localStorage.setItem(_claveInformeFinanciero(), JSON.stringify({
+            destinatario: cfg.destinatario || '',
+            notas: cfg.notas || '',
+            logoDataUrl: _logoInformeActual || '',
+            usarWip: _logoInformeUsarWip !== false
+        }));
+    } catch { /* logo demasiado grande o sin espacio: vale para este informe */ }
+}
+
+function _escInforme(v) {
+    return typeof escapeHtml === 'function'
+        ? escapeHtml(v == null ? '' : String(v))
+        : String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function _fechaInforme(fecha) {
+    if (!fecha) return 'No registrada';
+    return typeof formatearFechaEspa === 'function' ? formatearFechaEspa(fecha) : fecha;
+}
+
+function _destinatarioPorDefecto() {
+    const p = (typeof proyecto !== 'undefined' && proyecto) ? proyecto : {};
+    const cliente = (p.cliente && typeof p.cliente === 'object') ? (p.cliente.nombre || '') : (p.cliente || '');
+    return cliente || '';
+}
+
+function _filasCashflowInforme() {
+    const cuerpo = document.getElementById('cashflowBody');
+    if (!cuerpo) return [];
+    return [...cuerpo.querySelectorAll('tr')].map(tr => {
+        const celdas = [...tr.children].map(td => (td.textContent || '').trim().replace(/\s+/g, ' '));
+        return { periodo: celdas[0] || '', ingresos: celdas[1] || '', gastos: celdas[2] || '', neto: celdas[3] || '', acumulado: celdas[4] || '' };
+    });
+}
+
+function _totalesCashflowInforme() {
+    const txt = id => { const el = document.getElementById(id); return el ? (el.textContent || '').trim() : ''; };
+    return {
+        costeTotal: txt('totalCoste'),
+        ingresoTotal: txt('totalIngreso'),
+        beneficio: txt('totalBeneficio'),
+        necesidadFinanciacion: txt('necesidadFinanciacion'),
+        totalIngresos: txt('totalIngresosFoot') || txt('totalIngreso'),
+        totalGastos: txt('totalGastosFoot') || txt('totalCoste'),
+        totalNeto: txt('totalNetoFoot') || txt('totalBeneficio')
+    };
+}
+
+function _hitosCobroInforme() {
+    const p = (typeof proyecto !== 'undefined' && proyecto) ? proyecto : {};
+    const monedaVenta = p.monedaVenta || p.monedaBase || 'EUR';
+    return (Array.isArray(p.hitosFinancieros) ? p.hitosFinancieros : [])
+        .slice().sort((a, b) => (Number(a && a.mes) || 0) - (Number(b && b.mes) || 0))
+        .map(h => {
+            let importe = '';
+            try {
+                let valor = Number(h && h.importeFijo) > 0
+                    ? Number(h.importeFijo)
+                    : (Number(p.precioVenta) || 0) * (Number(h && h.porcentaje) || 0) / 100;
+                const monedaHito = (h && h.moneda) || monedaVenta;
+                if (monedaHito !== monedaVenta && typeof convertirEntreMonedas === 'function') {
+                    valor = convertirEntreMonedas(valor, monedaVenta, monedaHito);
+                }
+                importe = typeof formatearMoneda === 'function' ? formatearMoneda(valor, monedaHito) : String(valor);
+            } catch { importe = ''; }
+            return {
+                nombre: (h && (h.nombre || h.descripcion)) || 'Hito de cobro',
+                mes: (h && h.mes != null) ? `Mes ${h.mes}` : '—',
+                porcentaje: (h && h.porcentaje != null) ? `${h.porcentaje}%` : '—',
+                importe,
+                metodo: (h && h.metodoPago === 'lc') ? 'Carta de crédito' : 'Transferencia'
+            };
+        });
+}
+
+function _srcLogoInforme() {
+    if (_logoInformeActual) return _logoInformeActual;
+    return _logoInformeUsarWip ? 'LogosWIP/WIP_LOGO_BLACK.png' : '';
+}
+
+function _pintarVistaLogoInforme() {
+    const img = document.getElementById('infFinLogoPreview');
+    const aviso = document.getElementById('infFinLogoAviso');
+    if (!img) return;
+    const src = _srcLogoInforme();
+    img.src = src || '';
+    img.style.display = src ? 'block' : 'none';
+    if (aviso) aviso.textContent = src
+        ? (_logoInformeActual ? 'Logo del destinatario cargado' : 'Logo WIP')
+        : 'Sin logo en portada';
+}
+
+function previsualizarLogoInforme(input) {
+    const archivo = input && input.files && input.files[0];
+    if (!archivo) return;
+    if (!/^image\//.test(archivo.type || '')) {
+        mostrarToast('Selecciona un archivo de imagen para el logo', 'error');
+        return;
+    }
+    const url = URL.createObjectURL(archivo);
+    const img = new Image();
+    img.onload = () => {
+        try {
+            const maxAncho = 640, maxAlto = 220;
+            const escala = Math.min(1, maxAncho / img.naturalWidth, maxAlto / img.naturalHeight);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.naturalWidth * escala));
+            canvas.height = Math.max(1, Math.round(img.naturalHeight * escala));
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            _logoInformeActual = canvas.toDataURL('image/png');
+            _logoInformeUsarWip = false;
+        } catch {
+            _logoInformeActual = url;
+            _logoInformeUsarWip = false;
+        }
+        _pintarVistaLogoInforme();
+    };
+    img.onerror = () => mostrarToast('No se pudo leer la imagen del logo', 'error');
+    img.src = url;
+}
+
+function usarLogoWipInforme() {
+    _logoInformeActual = '';
+    _logoInformeUsarWip = true;
+    _pintarVistaLogoInforme();
+}
+
+function quitarLogoInforme() {
+    _logoInformeActual = '';
+    _logoInformeUsarWip = false;
+    _pintarVistaLogoInforme();
+}
+
+function abrirInformeFinanciero() {
+    if (typeof proyecto === 'undefined' || !proyecto) {
+        mostrarToast('No hay proyecto abierto', 'error');
+        return;
+    }
+    // Datos financieros al día antes de capturar la tabla.
+    if (typeof calcularCashflow === 'function') calcularCashflow();
+    const cfg = _cargarInformeFinanciero();
+    const hoy = new Date().toISOString().slice(0, 10);
+    const destinatario = cfg.destinatario || _destinatarioPorDefecto();
+    const html = `<div class="modal-content modal-600">
+        <div class="modal-header">
+            <h3 id="infFinTitulo">Informe financiero del proyecto</h3>
+            <span class="close-modal" onclick="cerrarModalGeneric()" aria-label="Cerrar diálogo">&times;</span>
+        </div>
+        <div class="form-group">
+            <label for="infFinDestinatario">Empresa destinataria</label>
+            <input type="text" id="infFinDestinatario" value="${_escInforme(destinatario)}" maxlength="120" placeholder="Nombre de la empresa/cliente">
+        </div>
+        <div class="form-group">
+            <label>Logo de la empresa destinataria</label>
+            <div class="informe-logo-preview"><img id="infFinLogoPreview" alt="Logo de la empresa destinataria"><span id="infFinLogoAviso"></span></div>
+            <div class="u-flex" style="gap:8px;flex-wrap:wrap;align-items:center">
+                <input type="file" id="infFinLogoArchivo" accept="image/*" class="u-hidden" onchange="previsualizarLogoInforme(this)">
+                <button type="button" class="btn btn-secondary btn-small" onclick="document.getElementById('infFinLogoArchivo').click()">Subir logo</button>
+                <button type="button" class="btn btn-secondary btn-small" onclick="usarLogoWipInforme()">Usar logo WIP</button>
+                <button type="button" class="btn btn-secondary btn-small" onclick="quitarLogoInforme()">Sin logo</button>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label for="infFinFechaInicio">Fecha de inicio del proyecto</label><input type="date" id="infFinFechaInicio" value="${_escInforme(proyecto.fechaInicio || '')}"></div>
+            <div class="form-group"><label for="infFinFechaFin">Fecha planificada de terminación</label><input type="date" id="infFinFechaFin" value="${_escInforme(proyecto.fechaFinPlan || '')}"></div>
+        </div>
+        <div class="form-group">
+            <label for="infFinFechaInforme">Fecha de ejecución del informe</label>
+            <input type="date" id="infFinFechaInforme" value="${hoy}">
+        </div>
+        <div class="form-group">
+            <label for="infFinNotas">Notas financieras (opcional)</label>
+            <textarea id="infFinNotas" rows="3" maxlength="2000" placeholder="Condiciones, hitos de cobro, riesgos financieros…">${_escInforme(cfg.notas || '')}</textarea>
+        </div>
+        <div class="modal-footer-actions">
+            <button type="button" class="btn btn-secondary" onclick="cerrarModalGeneric()">Cancelar</button>
+            <button type="button" class="btn btn-primary" onclick="generarInformeFinanciero()">Generar informe</button>
+        </div>
+    </div>`;
+    const contenedor = document.getElementById('modalContainer');
+    if (!contenedor) return;
+    contenedor.innerHTML = `<div class="modal u-flex" id="genericModal" aria-labelledby="infFinTitulo">${html}</div>`;
+    const modal = document.getElementById('genericModal');
+    if (modal && typeof window.abrirModalAccesible === 'function') window.abrirModalAccesible(modal);
+    _pintarVistaLogoInforme();
+    const dest = document.getElementById('infFinDestinatario');
+    if (dest) dest.focus();
+}
+
+function generarInformeFinanciero() {
+    if (typeof proyecto === 'undefined' || !proyecto) {
+        mostrarToast('No hay proyecto abierto', 'error');
+        return;
+    }
+    const valor = id => { const el = document.getElementById(id); return el ? (el.value || '').trim() : ''; };
+    const destinatario = valor('infFinDestinatario');
+    const fechaInicio = valor('infFinFechaInicio');
+    const fechaFin = valor('infFinFechaFin');
+    const fechaInforme = valor('infFinFechaInforme') || new Date().toISOString().slice(0, 10);
+    const notas = valor('infFinNotas');
+    if (!destinatario) {
+        mostrarToast('Indica la empresa destinataria del informe', 'error');
+        const campo = document.getElementById('infFinDestinatario');
+        if (campo) campo.focus();
+        return;
+    }
+    _guardarInformeFinanciero({ destinatario, notas });
+
+    const totales = _totalesCashflowInforme();
+    const filas = _filasCashflowInforme();
+    const hitosCobro = _hitosCobroInforme();
+    const estado = (typeof normalizarEstadoProyecto === 'function')
+        ? normalizarEstadoProyecto(proyecto.estado)
+        : (proyecto.estado || 'en_curso');
+    const estadoTexto = estado === 'cerrado' ? 'Cerrado' : (estado === 'planificado' ? 'Planificado' : 'En curso');
+    const moneda = proyecto.monedaBase || 'EUR';
+    const srcLogo = _srcLogoInforme();
+    const logoHtml = srcLogo
+        ? `<img class="logo-destinatario" src="${_escInforme(srcLogo)}" alt="Logo de ${_escInforme(destinatario)}">`
+        : '';
+    const esc = _escInforme;
+
+    const ventana = window.open('', '_blank');
+    if (!ventana) {
+        mostrarToast('El navegador bloqueó la ventana del informe', 'error');
+        return;
+    }
+    ventana.document.write(`<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Informe financiero · ${esc(proyecto.nombre || 'Proyecto')}</title>
+<style>
+    @page { size: A4; margin: 18mm 16mm; @bottom-center { content: "Página " counter(page) " de " counter(pages); font-size: 9px; color: #64748B; } }
+    * { box-sizing: border-box; }
+    body { font-family: Arial, Helvetica, sans-serif; color: #1F2937; margin: 0; }
+    .portada { min-height: 240mm; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; page-break-after: always; }
+    .logo-destinatario { max-width: 240px; max-height: 90px; object-fit: contain; margin-bottom: 28px; }
+    .eyebrow { letter-spacing: .35em; font-size: 11px; color: #007AFF; font-weight: 700; text-transform: uppercase; }
+    .portada h1 { font-size: 34px; margin: 14px 0 8px; color: #0F172A; }
+    .portada .proyecto { font-size: 19px; color: #334155; max-width: 150mm; line-height: 1.35; }
+    .portada .destinatario { margin-top: 22px; font-size: 15px; color: #475569; }
+    .portada .destinatario strong { color: #0F172A; }
+    .fechas { margin-top: 44px; border-top: 3px solid #007AFF; border-bottom: 3px solid #007AFF; padding: 18px 10px; width: 100%; max-width: 150mm; }
+    .fechas table { margin: 0 auto; border-collapse: collapse; }
+    .fechas td { padding: 5px 14px; text-align: left; font-size: 13px; }
+    .fechas td:first-child { color: #64748B; font-weight: 700; text-align: right; }
+    .portada .empresa-emisora { margin-top: 36px; font-size: 12px; color: #64748B; }
+    h2 { font-size: 17px; color: #007AFF; margin: 22px 0 8px; page-break-after: avoid; }
+    table.datos { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 16px; }
+    table.datos th, table.datos td { border: 1px solid #CBD5E1; padding: 7px 9px; text-align: left; }
+    table.datos th { background: #EFF6FF; }
+    table.datos td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    table.datos tfoot td { font-weight: 700; background: #F8FAFC; }
+    .kpis { display: table; width: 100%; border-spacing: 10px 0; margin: 0 -10px 8px; }
+    .kpi { display: table-cell; border: 1px solid #CBD5E1; border-radius: 10px; padding: 12px; text-align: center; vertical-align: top; }
+    .kpi .label { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: #64748B; }
+    .kpi .valor { font-size: 18px; font-weight: 700; color: #0F172A; margin-top: 4px; }
+    .negativo { color: #DC2626 !important; }
+    .positivo { color: #047857 !important; }
+    .nota { white-space: pre-wrap; font-size: 12px; line-height: 1.5; }
+    .meta { font-size: 11px; color: #64748B; margin-bottom: 8px; }
+    footer { margin-top: 20px; font-size: 10px; color: #94A3B8; border-top: 1px solid #E2E8F0; padding-top: 8px; }
+</style></head>
+<body>
+<section class="portada">
+    ${logoHtml}
+    <div class="eyebrow">PMI Mind · Gestión financiera</div>
+    <h1>Informe financiero</h1>
+    <div class="proyecto">${esc(proyecto.nombre || 'Proyecto sin nombre')}</div>
+    ${destinatario ? `<div class="destinatario">Preparado para <strong>${esc(destinatario)}</strong></div>` : ''}
+    <div class="fechas">
+        <table>
+            <tr><td>Inicio del proyecto</td><td>${esc(_fechaInforme(fechaInicio))}</td></tr>
+            <tr><td>Terminación planificada</td><td>${esc(_fechaInforme(fechaFin))}</td></tr>
+            <tr><td>Ejecución del informe</td><td>${esc(_fechaInforme(fechaInforme))}</td></tr>
+        </table>
+    </div>
+    <div class="empresa-emisora">Estado: ${esc(estadoTexto)} · Moneda base: ${esc(moneda)}</div>
+</section>
+
+<h2>Resumen financiero</h2>
+<div class="meta">Fecha de corte: ${esc(_fechaInforme(fechaInforme))} · Moneda: ${esc(moneda)} · Proyecto: ${esc(proyecto.nombre || '')}</div>
+<div class="kpis">
+    <div class="kpi"><div class="label">Coste total</div><div class="valor">${esc(totales.costeTotal || 'Sin datos')}</div></div>
+    <div class="kpi"><div class="label">Ingreso total</div><div class="valor">${esc(totales.ingresoTotal || 'Sin datos')}</div></div>
+    <div class="kpi"><div class="label">Beneficio</div><div class="valor">${esc(totales.beneficio || 'Sin datos')}</div></div>
+    <div class="kpi"><div class="label">Necesidad de financiación</div><div class="valor">${esc(totales.necesidadFinanciacion || 'Sin datos')}</div></div>
+</div>
+<table class="datos">
+    <tr><th>Concepto</th><th class="num">Importe</th></tr>
+    <tr><td>Precio de venta (${esc(proyecto.monedaVenta || moneda)})</td><td class="num">${esc(typeof formatearMoneda === 'function' ? formatearMoneda(Number(proyecto.precioVenta) || 0, proyecto.monedaVenta || moneda) : '')}</td></tr>
+    <tr><td>Coste total</td><td class="num">${esc(totales.costeTotal || 'Sin datos')}</td></tr>
+    <tr><td>Ingreso total</td><td class="num">${esc(totales.ingresoTotal || 'Sin datos')}</td></tr>
+    <tr><td>Beneficio</td><td class="num">${esc(totales.beneficio || 'Sin datos')}</td></tr>
+    <tr><td>Necesidad de financiación (saldo mínimo negativo)</td><td class="num">${esc(totales.necesidadFinanciacion || 'Sin datos')}</td></tr>
+    ${proyecto.condicionesPago ? `<tr><td>Condiciones de pago</td><td>${esc(proyecto.condicionesPago)}</td></tr>` : ''}
+</table>
+
+${hitosCobro.length ? `<h2>Hitos de cobro</h2>
+<table class="datos">
+    <tr><th>Hito</th><th>Periodo</th><th>%</th><th class="num">Importe</th><th>Método</th></tr>
+    ${hitosCobro.map(h => `<tr><td>${esc(h.nombre)}</td><td>${esc(h.mes)}</td><td>${esc(h.porcentaje)}</td><td class="num">${esc(h.importe)}</td><td>${esc(h.metodo)}</td></tr>`).join('')}
+</table>` : ''}
+
+<h2>Flujo de caja mensual</h2>
+${filas.length ? `<table class="datos">
+    <thead><tr><th>Periodo</th><th class="num">Ingresos</th><th class="num">Gastos</th><th class="num">Neto</th><th class="num">Acumulado</th></tr></thead>
+    <tbody>${filas.map(f => `<tr><td>${esc(f.periodo)}</td><td class="num">${esc(f.ingresos)}</td><td class="num">${esc(f.gastos)}</td><td class="num">${esc(f.neto)}</td><td class="num">${esc(f.acumulado)}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td>TOTAL</td><td class="num">${esc(totales.totalIngresos)}</td><td class="num">${esc(totales.totalGastos)}</td><td class="num">${esc(totales.totalNeto)}</td><td></td></tr></tfoot>
+</table>` : '<p class="meta">Sin movimientos de cashflow registrados.</p>'}
+
+${notas ? `<h2>Notas financieras</h2><p class="nota">${esc(notas)}</p>` : ''}
+
+<footer>PMI Mind · Informe financiero generado el ${esc(_fechaInforme(fechaInforme))}. Los importes proceden del cashflow del proyecto a la fecha de corte indicada.</footer>
+<script>window.onload = function () { setTimeout(function () { window.print(); }, 500); };<\/script>
+</body></html>`);
+    ventana.document.close();
+    if (typeof cerrarModalGeneric === 'function') cerrarModalGeneric();
+    mostrarToast('Informe financiero generado: guárdalo como PDF desde el diálogo de impresión', 'success');
+}
+
+window.abrirInformeFinanciero = abrirInformeFinanciero;
+window.generarInformeFinanciero = generarInformeFinanciero;
+window.previsualizarLogoInforme = previsualizarLogoInforme;
+window.usarLogoWipInforme = usarLogoWipInforme;
+window.quitarLogoInforme = quitarLogoInforme;
