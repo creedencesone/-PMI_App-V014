@@ -578,24 +578,241 @@ function guardarTiposCambioCache(fuente) {
 }
 
 /** Monedas que el proyecto usa de verdad: base, venta y las de sus registros. */
+/**
+ * Importes de compra por moneda (materiales, servicios y viajes), en su
+ * moneda original. Es la exposición a divisas del lado del gasto.
+ */
+function _comprasPorMoneda() {
+    const p = (typeof proyecto !== 'undefined' && proyecto) ? proyecto : {};
+    const base = p.monedaBase || 'EUR';
+    const mapa = new Map();
+    const sumar = (moneda, importe) => {
+        const m = String(moneda || base);
+        const total = Number(importe) || 0;
+        if (!(total > 0)) return;
+        mapa.set(m, (mapa.get(m) || 0) + total);
+    };
+    (Array.isArray(p.materiales) ? p.materiales : []).forEach(m => sumar(m.moneda, (Number(m.cantidad) || 0) * (Number(m.costeUnitario) || 0) + (Number(m.costeEnvio) || 0)));
+    (Array.isArray(p.servicios) ? p.servicios : []).forEach(sv => sumar(sv.moneda, (Number(sv.cantidad) || 0) * (Number(sv.costeUnitario) || 0) * (1 + (Number(sv.impuesto) || 0) / 100)));
+    (Array.isArray(p.viajes) ? p.viajes : []).forEach(v => sumar(v.moneda, (Number(v.costeVuelos) || 0) + (Number(v.costeHotel) || 0) + (Number(v.costeComidas) || 0) + (Number(v.costeTraslados) || 0)));
+    return mapa;
+}
+
 function monedasRelevantesProyecto() {
-    const monedas = new Set(['EUR']);
-    const p = typeof proyecto !== 'undefined' ? proyecto : null;
-    if (!p) return monedas;
+    // Solo lo que el usuario pidió ver: moneda del proyecto, moneda de cobro
+    // y monedas de compra. El resto queda en «Otras monedas».
+    const p = (typeof proyecto !== 'undefined' && proyecto) ? proyecto : {};
+    const monedas = new Set();
     [p.monedaBase, p.monedaVenta].forEach(m => { if (m) monedas.add(String(m)); });
-    ['equipo', 'materiales', 'servicios', 'viajes', 'avales', 'seguros', 'hitosFinancieros', 'costesFinancierosExtra', 'configAranceles', 'tasasAduanerasFijas', 'entregables']
-        .forEach(clave => (Array.isArray(p[clave]) ? p[clave] : []).forEach(x => { if (x && x.moneda) monedas.add(String(x.moneda)); }));
-    (Array.isArray(p.elementosGantt) ? p.elementosGantt : []).forEach(e => {
-        const m = e && e.recursoAsignado && e.recursoAsignado.moneda;
-        if (m) monedas.add(String(m));
-    });
-    if (p.garantia && p.garantia.moneda) monedas.add(String(p.garantia.moneda));
+    _comprasPorMoneda().forEach((_, m) => monedas.add(m));
     return monedas;
+}
+
+function _tasaActualInforme(moneda) {
+    const tasas = (typeof tiposCambio !== 'undefined' && tiposCambio) ? tiposCambio : {};
+    const tasa = Number(tasas[moneda]);
+    return (isFinite(tasa) && tasa > 0) ? tasa : null;
+}
+
+function _convertirConTasas(importe, moneda, tasas, base) {
+    if (!tasas) return null;
+    const origen = Number(tasas[moneda]);
+    const destino = Number(tasas[base]);
+    if (!(origen > 0) || !(destino > 0)) return null;
+    return (Number(importe) || 0) / origen * destino;
+}
+
+/** Resumen visible: moneda del proyecto, moneda de cobro y monedas de compra. */
+function renderizarMonedasProyectoFoco() {
+    const p = (typeof proyecto !== 'undefined' && proyecto) ? proyecto : {};
+    const base = p.monedaBase || 'EUR';
+    const venta = p.monedaVenta || base;
+    const compras = _comprasPorMoneda();
+    const el = id => document.getElementById(id);
+    if (el('monedaProyectoValor')) el('monedaProyectoValor').textContent = base;
+    if (el('monedaCobroValor')) el('monedaCobroValor').textContent = venta;
+    if (el('monedaCobroDetalle')) {
+        const precio = Number(p.precioVenta) || 0;
+        el('monedaCobroDetalle').textContent = precio > 0
+            ? `${typeof formatearMoneda === 'function' ? formatearMoneda(precio, venta) : precio} · ${p.condicionesPago || 'sin condiciones'}`
+            : 'Sin precio de venta registrado';
+        el('monedaCobroDetalle').title = p.condicionesPago || '';
+    }
+    if (el('monedasCompraValor')) {
+        el('monedasCompraValor').textContent = compras.size ? [...compras.keys()].sort().join(' · ') : '—';
+    }
+    if (el('monedasCompraDetalle')) {
+        let totalBase = 0;
+        compras.forEach((importe, moneda) => {
+            const convertido = _convertirConTasas(importe, moneda, (typeof tiposCambio !== 'undefined' ? tiposCambio : {}), base);
+            if (convertido != null) totalBase += convertido;
+        });
+        el('monedasCompraDetalle').textContent = compras.size
+            ? `${compras.size} moneda(s) de compra · ${typeof formatearMoneda === 'function' ? formatearMoneda(totalBase, base) : totalBase}`
+            : 'Sin compras registradas';
+    }
+    renderizarCambioFirma();
+}
+
+/**
+ * Cambio de referencia en la fecha de firma: fija las tasas del día de la
+ * firma para poder medir después la ganancia/pérdida por divisas.
+ */
+function renderizarCambioFirma() {
+    const container = document.getElementById('fxFirmaContainer');
+    if (!container) return;
+    const p = (typeof proyecto !== 'undefined' && proyecto) ? proyecto : {};
+    const base = p.monedaBase || 'EUR';
+    const venta = p.monedaVenta || base;
+    const compras = _comprasPorMoneda();
+    const relevantes = [];
+    if (venta !== base) relevantes.push(venta);
+    [...compras.keys()].sort().forEach(m => { if (m !== base && !relevantes.includes(m)) relevantes.push(m); });
+
+    if (!relevantes.length) {
+        container.innerHTML = `<div class="fx-firma"><strong>Cambio de firma</strong><span class="u-text-muted">El proyecto, el cobro y las compras están en ${escHtmlFx(base)}: sin exposición a divisas.</span></div>`;
+        return;
+    }
+
+    const snapshot = (p.tipoCambioFirma && typeof p.tipoCambioFirma === 'object') ? p.tipoCambioFirma : null;
+    const tasasFirmadas = (snapshot && snapshot.tasas) ? snapshot.tasas : {};
+    const fechaDefecto = (snapshot && snapshot.fecha) || p.fechaInicio || (p.acta && p.acta.fechaInicio) || '';
+    const hoy = new Date().toISOString().slice(0, 10);
+
+    const filas = relevantes.map(moneda => {
+        const roles = [];
+        if (moneda === venta) roles.push('Cobro');
+        if (compras.has(moneda)) roles.push('Compra');
+        const firmado = Number(tasasFirmadas[moneda]);
+        const actual = _tasaActualInforme(moneda);
+        const variacion = (isFinite(firmado) && firmado > 0 && actual != null)
+            ? (actual / firmado - 1) * 100
+            : null;
+        const valorInput = isFinite(firmado) && firmado > 0 ? firmado : (actual != null ? actual : '');
+        return `<tr>
+            <td><strong>${escHtmlFx(moneda)}</strong></td>
+            <td>${escHtmlFx(roles.join(' · ') || '—')}</td>
+            <td><input type="number" class="fx-firma-tasa" data-moneda="${escHtmlFx(moneda)}" value="${valorInput}" step="0.0001" min="0" aria-label="Tipo firmado ${moneda}"></td>
+            <td>${actual != null ? actual : 'Sin tasa'}</td>
+            <td>${variacion == null ? '—' : (variacion >= 0 ? '+' : '') + variacion.toFixed(2) + '%'}</td>
+        </tr>`;
+    }).join('');
+
+    let exposicion = '';
+    if (snapshot) {
+        const lineas = [];
+        const fmt = v => (typeof formatearMoneda === 'function') ? formatearMoneda(v, base) : String(v);
+        let efectoDivisas = null;
+        if (venta !== base && Number(p.precioVenta) > 0) {
+            const firmadoBase = _convertirConTasas(Number(p.precioVenta), venta, tasasFirmadas, base);
+            const actualBase = _convertirConTasas(Number(p.precioVenta), venta, (typeof tiposCambio !== 'undefined' ? tiposCambio : {}), base);
+            if (firmadoBase != null && actualBase != null) {
+                const dif = actualBase - firmadoBase;
+                efectoDivisas = (efectoDivisas || 0) + dif;
+                lineas.push(`<tr><td>Cobro en ${escHtmlFx(venta)}</td><td class="num">${fmt(firmadoBase)}</td><td class="num">${fmt(actualBase)}</td><td class="num ${dif >= 0 ? 'cashflow-positive' : 'cashflow-negative'}">${dif >= 0 ? '+' : ''}${fmt(dif)}</td></tr>`);
+            }
+        }
+        let comprasFirmado = 0, comprasActual = 0, comprasOk = compras.size > 0;
+        compras.forEach((importe, moneda) => {
+            const f = _convertirConTasas(importe, moneda, tasasFirmadas, base);
+            const a = _convertirConTasas(importe, moneda, (typeof tiposCambio !== 'undefined' ? tiposCambio : {}), base);
+            if (f == null || a == null) { comprasOk = false; return; }
+            comprasFirmado += f;
+            comprasActual += a;
+        });
+        if (comprasOk && compras.size) {
+            const difCoste = comprasActual - comprasFirmado;
+            efectoDivisas = (efectoDivisas || 0) - difCoste;
+            lineas.push(`<tr><td>Compras</td><td class="num">${fmt(comprasFirmado)}</td><td class="num">${fmt(comprasActual)}</td><td class="num ${difCoste <= 0 ? 'cashflow-positive' : 'cashflow-negative'}">${difCoste >= 0 ? '-' : '+'}${fmt(Math.abs(difCoste))}</td></tr>`);
+        }
+        if (lineas.length) {
+            exposicion = `<table class="data-table fx-firma-exposicion">
+                <thead><tr><th>Exposición</th><th class="num">A tipo firmado</th><th class="num">A tipo actual</th><th class="num">Efecto divisa</th></tr></thead>
+                <tbody>${lineas.join('')}</tbody>
+                ${efectoDivisas != null ? `<tfoot><tr><td colspan="3"><strong>Efecto divisa estimado</strong></td><td class="num ${efectoDivisas >= 0 ? 'cashflow-positive' : 'cashflow-negative'}"><strong>${efectoDivisas >= 0 ? '+' : ''}${fmt(efectoDivisas)}</strong></td></tr></tfoot>` : ''}
+            </table>`;
+        }
+    }
+
+    container.innerHTML = `<div class="fx-firma">
+        <div class="fx-firma-cabecera">
+            <div>
+                <strong>Cambio de firma</strong>
+                <span class="u-text-muted">Referencia para medir ganancias/pérdidas por divisas desde el día de la firma.</span>
+            </div>
+            ${snapshot ? `<span class="fuente-badge">Fijado: ${escHtmlFx(_fechaFx(snapshot.fecha))}</span>` : '<span class="fuente-badge">Sin fijar</span>'}
+        </div>
+        <div class="fx-firma-fecha">
+            <label for="fxFirmaFecha">Fecha de firma</label>
+            <input type="date" id="fxFirmaFecha" value="${escHtmlFx(fechaDefecto || hoy)}">
+        </div>
+        <table class="data-table">
+            <thead><tr><th>Moneda</th><th>Uso</th><th>Tipo firmado (1 EUR = ?)</th><th>Tipo actual</th><th>Variación</th></tr></thead>
+            <tbody>${filas}</tbody>
+        </table>
+        ${exposicion}
+        <div class="fx-firma-acciones">
+            <button type="button" class="btn btn-primary btn-small" onclick="fijarCambioFirma()">Fijar cambio de firma</button>
+            ${snapshot ? '<span class="u-text-muted">Los tipos firmados quedan guardados en el proyecto.</span>' : ''}
+        </div>
+    </div>`;
+}
+
+function escHtmlFx(v) {
+    return typeof escapeHtml === 'function'
+        ? escapeHtml(v == null ? '' : String(v))
+        : String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function _fechaFx(fecha) {
+    if (!fecha) return '—';
+    return typeof formatearFechaEspa === 'function' ? formatearFechaEspa(fecha) : fecha;
+}
+
+/** Guarda en el proyecto el cambio de divisas del día de la firma. */
+function fijarCambioFirma() {
+    if (typeof proyecto === 'undefined' || !proyecto) {
+        mostrarToast('No hay proyecto abierto', 'error');
+        return;
+    }
+    const base = proyecto.monedaBase || 'EUR';
+    const tasas = {};
+    const tasaBase = _tasaActualInforme(base);
+    if (base === 'EUR') tasas[base] = 1;
+    else if (tasaBase != null) tasas[base] = tasaBase;
+    else {
+        mostrarToast(`Falta la tasa actual de la moneda base (${base})`, 'error');
+        return;
+    }
+    const inputs = [...document.querySelectorAll('.fx-firma-tasa')];
+    if (!inputs.length) return;
+    for (const input of inputs) {
+        const moneda = input.dataset.moneda;
+        const valor = parseFloat(input.value);
+        if (!isFinite(valor) || valor <= 0) {
+            mostrarToast(`El tipo firmado de ${moneda} debe ser mayor que 0`, 'error');
+            input.focus();
+            return;
+        }
+        tasas[moneda] = valor;
+    }
+    const fechaEl = document.getElementById('fxFirmaFecha');
+    proyecto.tipoCambioFirma = {
+        fecha: (fechaEl && fechaEl.value) || new Date().toISOString().slice(0, 10),
+        monedaBase: base,
+        tasas,
+        fuente: (typeof leerMetaTiposCambio === 'function' && leerMetaTiposCambio().fuente) || 'manual',
+        creadoEn: new Date().toISOString()
+    };
+    if (typeof guardarProyecto === 'function') guardarProyecto();
+    renderizarMonedasProyectoFoco();
+    mostrarToast(`Cambio de firma fijado (${_fechaFx(proyecto.tipoCambioFirma.fecha)})`, 'success');
 }
 
 function actualizarTiposCambioUI() {
     const container = document.getElementById('tiposCambioContainer');
     if (!container) return;
+    renderizarMonedasProyectoFoco();
 
     // Solo filas con una tasa real: nada de filas en blanco.
     const entradas = Object.entries(tiposCambio || {})
@@ -1131,3 +1348,6 @@ function estadoRecepcionOrden(orden, hoyParam) {
 }
 
 window.estadoRecepcionOrden = estadoRecepcionOrden;
+
+window.renderizarMonedasProyectoFoco = renderizarMonedasProyectoFoco;
+window.fijarCambioFirma = fijarCambioFirma;
