@@ -1342,46 +1342,14 @@ function abrirInformeFinanciero() {
     if (dest) dest.focus();
 }
 
-function generarInformeFinanciero() {
-    if (typeof proyecto === 'undefined' || !proyecto) {
-        mostrarToast('No hay proyecto abierto', 'error');
-        return;
-    }
-    const valor = id => { const el = document.getElementById(id); return el ? (el.value || '').trim() : ''; };
-    const destinatario = valor('infFinDestinatario');
-    const fechaInicio = valor('infFinFechaInicio');
-    const fechaFin = valor('infFinFechaFin');
-    const fechaInforme = valor('infFinFechaInforme') || new Date().toISOString().slice(0, 10);
-    const notas = valor('infFinNotas');
-    if (!destinatario) {
-        mostrarToast('Indica la empresa destinataria del informe', 'error');
-        const campo = document.getElementById('infFinDestinatario');
-        if (campo) campo.focus();
-        return;
-    }
-    _guardarInformeFinanciero({ destinatario, notas });
-
-    const totales = _totalesCashflowInforme();
-    const filas = _filasCashflowInforme();
-    const hitosCobro = _hitosCobroInforme();
-    const estado = (typeof normalizarEstadoProyecto === 'function')
-        ? normalizarEstadoProyecto(proyecto.estado)
-        : (proyecto.estado || 'en_curso');
-    const estadoTexto = estado === 'cerrado' ? 'Cerrado' : (estado === 'planificado' ? 'Planificado' : 'En curso');
-    const moneda = proyecto.monedaBase || 'EUR';
-    const srcLogo = _srcLogoInforme();
-    const logoHtml = srcLogo
-        ? `<img class="logo-destinatario" src="${_escInforme(srcLogo)}" alt="Logo de ${_escInforme(destinatario)}">`
-        : '';
+function _htmlInformeFinanciero(d) {
+    const { codigo, nombreProyecto, destinatario, fechaInicio, fechaFinPlan: fechaFin, fechaInforme, notas, estadoTexto, moneda, condicionesPago, precioVentaTexto, logoSrc, totales, filas, hitosCobro } = d || {};
     const esc = _escInforme;
-
-    const ventana = window.open('', '_blank');
-    if (!ventana) {
-        mostrarToast('El navegador bloqueó la ventana del informe', 'error');
-        return;
-    }
-    ventana.document.write(`<!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><title>Informe financiero · ${esc(proyecto.nombre || 'Proyecto')}</title>
+    const logoHtml = logoSrc
+        ? `<img class="logo-destinatario" src="${esc(logoSrc)}" alt="Logo de ${esc(destinatario || '')}">`
+        : '';
+    return `<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Informe financiero ${codigo ? esc(codigo) + ' · ' : ''}${esc(nombreProyecto)}</title>
 <style>
     @page { size: A4; margin: 18mm 16mm; @bottom-center { content: "Página " counter(page) " de " counter(pages); font-size: 9px; color: #64748B; } }
     * { box-sizing: border-box; }
@@ -1419,7 +1387,8 @@ function generarInformeFinanciero() {
     ${logoHtml}
     <div class="eyebrow">PMI Mind · Gestión financiera</div>
     <h1>Informe financiero</h1>
-    <div class="proyecto">${esc(proyecto.nombre || 'Proyecto sin nombre')}</div>
+    <div class="proyecto">${esc(nombreProyecto)}</div>
+    ${codigo ? `<div class="meta">Ref. ${esc(codigo)}</div>` : ''}
     ${destinatario ? `<div class="destinatario">Preparado para <strong>${esc(destinatario)}</strong></div>` : ''}
     <div class="fechas">
         <table>
@@ -1432,7 +1401,7 @@ function generarInformeFinanciero() {
 </section>
 
 <h2>Resumen financiero</h2>
-<div class="meta">Fecha de corte: ${esc(_fechaInforme(fechaInforme))} · Moneda: ${esc(moneda)} · Proyecto: ${esc(proyecto.nombre || '')}</div>
+<div class="meta">Fecha de corte: ${esc(_fechaInforme(fechaInforme))} · Moneda: ${esc(moneda)} · Proyecto: ${esc(nombreProyecto)}</div>
 <div class="kpis">
     <div class="kpi"><div class="label">Coste total</div><div class="valor">${esc(totales.costeTotal || 'Sin datos')}</div></div>
     <div class="kpi"><div class="label">Ingreso total</div><div class="valor">${esc(totales.ingresoTotal || 'Sin datos')}</div></div>
@@ -1441,12 +1410,12 @@ function generarInformeFinanciero() {
 </div>
 <table class="datos">
     <tr><th>Concepto</th><th class="num">Importe</th></tr>
-    <tr><td>Precio de venta (${esc(proyecto.monedaVenta || moneda)})</td><td class="num">${esc(typeof formatearMoneda === 'function' ? formatearMoneda(Number(proyecto.precioVenta) || 0, proyecto.monedaVenta || moneda) : '')}</td></tr>
+    <tr><td>Precio de venta (${esc(proyecto.monedaVenta || moneda)})</td><td class="num">${esc(precioVentaTexto)}</td></tr>
     <tr><td>Coste total</td><td class="num">${esc(totales.costeTotal || 'Sin datos')}</td></tr>
     <tr><td>Ingreso total</td><td class="num">${esc(totales.ingresoTotal || 'Sin datos')}</td></tr>
     <tr><td>Beneficio</td><td class="num">${esc(totales.beneficio || 'Sin datos')}</td></tr>
     <tr><td>Necesidad de financiación (saldo mínimo negativo)</td><td class="num">${esc(totales.necesidadFinanciacion || 'Sin datos')}</td></tr>
-    ${proyecto.condicionesPago ? `<tr><td>Condiciones de pago</td><td>${esc(proyecto.condicionesPago)}</td></tr>` : ''}
+    ${condicionesPago ? `<tr><td>Condiciones de pago</td><td>${esc(condicionesPago)}</td></tr>` : ''}
 </table>
 
 ${hitosCobro.length ? `<h2>Hitos de cobro</h2>
@@ -1466,13 +1435,187 @@ ${notas ? `<h2>Notas financieras</h2><p class="nota">${esc(notas)}</p>` : ''}
 
 <footer>PMI Mind · Informe financiero generado el ${esc(_fechaInforme(fechaInforme))}. Los importes proceden del cashflow del proyecto a la fecha de corte indicada.</footer>
 <script>window.onload = function () { setTimeout(function () { window.print(); }, 500); };<\/script>
-</body></html>`);
+</body></html>`;
+}
+
+function generarInformeFinanciero() {
+    if (typeof proyecto === 'undefined' || !proyecto) {
+        mostrarToast('No hay proyecto abierto', 'error');
+        return;
+    }
+    const valor = id => { const el = document.getElementById(id); return el ? (el.value || '').trim() : ''; };
+    const destinatario = valor('infFinDestinatario');
+    const fechaInicio = valor('infFinFechaInicio');
+    const fechaFin = valor('infFinFechaFin');
+    const fechaInforme = valor('infFinFechaInforme') || new Date().toISOString().slice(0, 10);
+    const notas = valor('infFinNotas');
+    if (!destinatario) {
+        mostrarToast('Indica la empresa destinataria del informe', 'error');
+        const campo = document.getElementById('infFinDestinatario');
+        if (campo) campo.focus();
+        return;
+    }
+    _guardarInformeFinanciero({ destinatario, notas });
+
+    const totales = _totalesCashflowInforme();
+    const filas = _filasCashflowInforme();
+    const hitosCobro = _hitosCobroInforme();
+    const estado = (typeof normalizarEstadoProyecto === 'function')
+        ? normalizarEstadoProyecto(proyecto.estado)
+        : (proyecto.estado || 'en_curso');
+    const estadoTexto = estado === 'cerrado' ? 'Cerrado' : (estado === 'planificado' ? 'Planificado' : 'En curso');
+    const moneda = proyecto.monedaBase || 'EUR';
+    const srcLogo = _srcLogoInforme();
+    const datosInforme = {
+        codigo: '',
+        nombreProyecto: proyecto.nombre || 'Proyecto',
+        destinatario,
+        fechaInicio,
+        fechaFinPlan: fechaFin,
+        fechaInforme,
+        notas,
+        estadoTexto,
+        moneda,
+        monedaVenta: proyecto.monedaVenta || moneda,
+        condicionesPago: proyecto.condicionesPago || '',
+        precioVentaTexto: (typeof formatearMoneda === 'function') ? formatearMoneda(Number(proyecto.precioVenta) || 0, proyecto.monedaVenta || moneda) : '',
+        logoSrc: srcLogo,
+        totales,
+        filas,
+        hitosCobro
+    };
+    const registro = _registrarInformeFinanciero(datosInforme);
+    const ventana = window.open('', '_blank');
+    if (!ventana) {
+        mostrarToast(`El navegador bloqueó la ventana del informe (registrado como ${registro.codigo})`, 'error');
+        return;
+    }
+    ventana.document.write(_htmlInformeFinanciero(registro.datos));
     ventana.document.close();
     if (typeof cerrarModalGeneric === 'function') cerrarModalGeneric();
-    mostrarToast('Informe financiero generado: guárdalo como PDF desde el diálogo de impresión', 'success');
+    mostrarToast(`Informe ${registro.codigo} generado y guardado en el registro`, 'success');
+}
+
+// ------------------------------------------------------------
+// Registro de informes financieros generados (persistente en el proyecto)
+// ------------------------------------------------------------
+
+function _informesFinancieros() {
+    if (typeof proyecto === 'undefined' || !proyecto) return [];
+    if (!Array.isArray(proyecto.informesFinancieros)) proyecto.informesFinancieros = [];
+    return proyecto.informesFinancieros;
+}
+
+/** Código correlativo por año de ejecución: INF-2026-001, INF-2026-002… */
+function _siguienteCodigoInforme(fechaInforme) {
+    const anio = /^\d{4}/.test(String(fechaInforme || '')) ? String(fechaInforme).slice(0, 4) : String(new Date().getFullYear());
+    let maximo = 0;
+    _informesFinancieros().forEach(r => {
+        const m = /^INF-(\d{4})-(\d+)$/.exec(String((r && r.codigo) || ''));
+        if (m && m[1] === anio) maximo = Math.max(maximo, parseInt(m[2], 10) || 0);
+    });
+    return `INF-${anio}-${String(maximo + 1).padStart(3, '0')}`;
+}
+
+/** Guarda una copia del informe en el proyecto (con su código) y lo devuelve. */
+function _registrarInformeFinanciero(datos) {
+    const codigo = _siguienteCodigoInforme(datos && datos.fechaInforme);
+    const registro = {
+        id: (typeof generarUUID === 'function') ? generarUUID() : `inf-${Date.now()}`,
+        codigo,
+        creadoEn: new Date().toISOString(),
+        datos: { ...(datos || {}), codigo }
+    };
+    _informesFinancieros().push(registro);
+    if (typeof guardarProyecto === 'function') guardarProyecto();
+    if (typeof registrarBitacora === 'function') {
+        registrarBitacora('informe_financiero', registro.id, 'generar', null, {
+            codigo, destinatario: registro.datos.destinatario || '', fechaInforme: registro.datos.fechaInforme || null
+        });
+    }
+    return registro;
+}
+
+/** Abre un informe ya registrado, tal como se generó. */
+function abrirInformeFinancieroRegistrado(id) {
+    const registro = _informesFinancieros().find(r => String(r.id) === String(id));
+    if (!registro) {
+        mostrarToast('Ese informe ya no está en el registro', 'error');
+        return;
+    }
+    const ventana = window.open('', '_blank');
+    if (!ventana) {
+        mostrarToast('El navegador bloqueó la ventana del informe', 'error');
+        return;
+    }
+    ventana.document.write(_htmlInformeFinanciero(registro.datos));
+    ventana.document.close();
+}
+
+/** Lista los informes guardados del proyecto (el más reciente primero). */
+function abrirRegistroInformesFinancieros() {
+    if (typeof proyecto === 'undefined' || !proyecto) {
+        mostrarToast('No hay proyecto abierto', 'error');
+        return;
+    }
+    const lista = _informesFinancieros().slice().reverse();
+    const filas = lista.map(r => {
+        const d = r.datos || {};
+        const idSeguro = _escInforme(String(r.id));
+        return `<tr>
+            <td><button type="button" class="ent-codigo-btn" data-id="${idSeguro}" onclick="abrirInformeFinancieroRegistrado(this.dataset.id)" title="Ver informe ${escCodigo(r.codigo)}">${_escInforme(r.codigo || '—')}</button></td>
+            <td>${_escInforme(_fechaInforme(d.fechaInforme))}</td>
+            <td>${_escInforme(d.destinatario || '—')}</td>
+            <td>${_escInforme((d.totales && d.totales.ingresoTotal) || 'Sin datos')}</td>
+            <td>${_escInforme((d.totales && d.totales.beneficio) || 'Sin datos')}</td>
+            <td><button type="button" class="btn btn-secondary btn-small" data-id="${idSeguro}" onclick="abrirInformeFinancieroRegistrado(this.dataset.id)" aria-label="Ver informe ${escCodigo(r.codigo)}">Ver</button>
+            <button type="button" class="btn btn-danger btn-small" data-id="${idSeguro}" onclick="eliminarInformeFinanciero(this.dataset.id)" aria-label="Eliminar informe ${escCodigo(r.codigo)}">Eliminar</button></td>
+        </tr>`;
+    }).join('');
+    function escCodigo(c) { return _escInforme(c || ''); }
+    const html = `<div class="modal-content modal-600">
+        <div class="modal-header">
+            <h3 id="registroInfFinTitulo">Informes financieros generados</h3>
+            <span class="close-modal" onclick="cerrarModalGeneric()" aria-label="Cerrar diálogo">&times;</span>
+        </div>
+        ${lista.length ? `<table class="data-table"><thead><tr><th scope="col">Código</th><th scope="col">Fecha del informe</th><th scope="col">Destinatario</th><th scope="col">Ingreso total</th><th scope="col">Beneficio</th><th scope="col">Acciones</th></tr></thead><tbody>${filas}</tbody></table>`
+            : '<p class="u-text-muted">Todavía no hay informes financieros guardados para este proyecto. Genera el primero con el botón de informe.</p>'}
+        <div class="modal-footer-actions">
+            <button type="button" class="btn btn-secondary" onclick="cerrarModalGeneric()">Cerrar</button>
+            <button type="button" class="btn btn-primary" onclick="cerrarModalGeneric(); abrirInformeFinanciero()">Nuevo informe</button>
+        </div>
+    </div>`;
+    const contenedor = document.getElementById('modalContainer');
+    if (!contenedor) return;
+    contenedor.innerHTML = `<div class="modal u-flex" id="genericModal" aria-labelledby="registroInfFinTitulo">${html}</div>`;
+    const modal = document.getElementById('genericModal');
+    if (modal && typeof window.abrirModalAccesible === 'function') window.abrirModalAccesible(modal);
+}
+
+async function eliminarInformeFinanciero(id) {
+    const registro = _informesFinancieros().find(r => String(r.id) === String(id));
+    if (!registro) return;
+    const confirmado = (typeof confirmarAccion === 'function')
+        ? await confirmarAccion({
+            titulo: 'Eliminar informe',
+            mensaje: `Se eliminará el informe ${_escInforme(registro.codigo || '')} del registro.`,
+            detalle: 'El documento ya descargado como PDF no se ve afectado.',
+            textoConfirmar: 'Eliminar',
+            tono: 'peligro'
+        })
+        : confirm(`Se eliminará el informe ${registro.codigo || ''} del registro. ¿Continuar?`);
+    if (!confirmado) return;
+    proyecto.informesFinancieros = _informesFinancieros().filter(r => String(r.id) !== String(id));
+    if (typeof guardarProyecto === 'function') guardarProyecto();
+    if (typeof registrarBitacora === 'function') registrarBitacora('informe_financiero', id, 'eliminar', { codigo: registro.codigo }, null);
+    mostrarToast(`Informe ${registro.codigo || ''} eliminado del registro`, 'success');
+    abrirRegistroInformesFinancieros();
 }
 
 window.abrirInformeFinanciero = abrirInformeFinanciero;
+window.abrirRegistroInformesFinancieros = abrirRegistroInformesFinancieros;
+window.abrirInformeFinancieroRegistrado = abrirInformeFinancieroRegistrado;
+window.eliminarInformeFinanciero = eliminarInformeFinanciero;
 window.generarInformeFinanciero = generarInformeFinanciero;
 window.previsualizarLogoInforme = previsualizarLogoInforme;
 window.usarLogoWipInforme = usarLogoWipInforme;

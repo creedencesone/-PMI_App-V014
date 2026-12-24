@@ -2121,3 +2121,31 @@ QUnit.test('los hitos de cobro del informe se ordenan por mes', assert => {
     assert.strictEqual(hitos[1].metodo, 'Carta de crédito');
     assert.strictEqual(vm.runInContext('_fechaInforme("")', ctx), 'No registrada');
 });
+
+QUnit.test('el registro de informes asigna códigos correlativos por año', assert => {
+    const fs = process.getBuiltinModule('fs');
+    const path = process.getBuiltinModule('path');
+    const vm = process.getBuiltinModule('vm');
+    const contexto = {
+        console: { log() {}, warn() {}, error() {} },
+        localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+        formatearMoneda: (v, m) => `${v} ${m || ''}`,
+        convertirEntreMonedas: v => v,
+        proyecto: { id: 'p1', monedaBase: 'EUR', monedaVenta: 'EUR', precioVenta: 100, hitosFinancieros: [] }
+    };
+    contexto.window = contexto;
+    const ctx = vm.createContext(contexto);
+    vm.runInContext(fs.readFileSync(path.join(process.cwd(), 'js/panels/venta-cashflow.js'), 'utf8'), ctx, { filename: 'venta-cashflow.js' });
+    const r = JSON.parse(vm.runInContext(`(() => {
+        const a = _registrarInformeFinanciero({ fechaInforme: '2026-12-24', destinatario: 'X' });
+        const b = _registrarInformeFinanciero({ fechaInforme: '2026-12-24', destinatario: 'Y' });
+        const c = _registrarInformeFinanciero({ fechaInforme: '2027-01-05', destinatario: 'Z' });
+        return JSON.stringify({
+            codigos: [a.codigo, b.codigo, c.codigo],
+            total: _informesFinancieros().length,
+            guardado: proyecto.informesFinancieros[1].datos.total === undefined
+        });
+    })()`, ctx));
+    assert.deepEqual(r.codigos, ['INF-2026-001', 'INF-2026-002', 'INF-2027-001']);
+    assert.strictEqual(r.total, 3, 'los tres quedan registrados en el proyecto');
+});
