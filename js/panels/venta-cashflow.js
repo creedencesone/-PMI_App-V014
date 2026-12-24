@@ -1487,7 +1487,13 @@ function _htmlInformeFinanciero(d) {
     return `<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><title>Informe financiero ${codigo ? esc(codigo) + ' · ' : ''}${esc(nombreProyecto)}</title>
 <style>
-    @page { size: A4; margin: 18mm 16mm; @bottom-center { content: "Página " counter(page) " de " counter(pages); font-size: 9px; color: #64748B; } }
+    @page {
+        size: A4;
+        margin: 16mm 14mm 13mm 14mm;
+        @bottom-center { content: "${esc(_fechaInforme(fechaInforme))}"; font-size: 9px; color: #64748B; vertical-align: bottom; padding-bottom: 5mm; }
+        @bottom-right { content: "Página " counter(page) " de " counter(pages); font-size: 9px; color: #64748B; vertical-align: bottom; padding-bottom: 5mm; }
+    }
+    .fecha-documento { string-set: docdate content(text); }
     * { box-sizing: border-box; }
     body { font-family: Arial, Helvetica, sans-serif; color: #1F2937; margin: 0; }
     .portada { min-height: 240mm; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; page-break-after: always; }
@@ -1559,6 +1565,9 @@ function _htmlInformeFinanciero(d) {
     .indice li { padding: 6px 2px; border-bottom: 1px dotted #CBD5E1; }
     .indice a { color: inherit; text-decoration: none; }
     .indice a::after { content: target-counter(attr(href), page); float: right; color: #64748B; }
+    #indice { page-break-before: always; }
+    .indice { page-break-after: always; }
+    #resumen { page-break-before: always; }
     td.firma { min-width: 180px; }
     .positivo { color: #047857 !important; }
     .nota { white-space: pre-wrap; font-size: 12px; line-height: 1.5; }
@@ -1577,7 +1586,7 @@ function _htmlInformeFinanciero(d) {
         <table>
             <tr><td>Inicio del proyecto</td><td>${esc(_fechaInforme(fechaInicio))}</td></tr>
             <tr><td>Terminación planificada</td><td>${esc(_fechaInforme(fechaFin))}</td></tr>
-            <tr><td>Ejecución del informe</td><td>${esc(_fechaInforme(fechaInforme))}</td></tr>
+            <tr><td>Ejecución del informe</td><td class="fecha-documento">${esc(_fechaInforme(fechaInforme))}</td></tr>
         </table>
     </div>
     <div class="empresa-emisora">Estado: ${esc(estadoTexto)} · Moneda base: ${esc(moneda)}</div>

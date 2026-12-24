@@ -2175,4 +2175,8 @@ QUnit.test('el informe financiero aplica el modelo elegido (Standard por defecto
     assert.true(premium.includes('Documento confidencial'), 'aviso de confidencialidad');
     assert.true(premium.includes('Control de firmas'), 'control de firmas');
     assert.true(premium.includes('id="indice"'), 'índice del informe');
+    assert.true(premium.includes('#indice { page-break-before: always; }'), 'el índice empieza en página nueva');
+    assert.true(premium.includes('.indice { page-break-after: always; }'), 'salto de página tras el índice');
+    assert.true(premium.includes('@bottom-center'), 'fecha del documento en el pie centrado');
+    assert.true(premium.includes('@bottom-right'), 'número de página a la derecha');
 });
