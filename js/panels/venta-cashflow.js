@@ -1490,17 +1490,15 @@ function _htmlInformeFinanciero(d) {
         ...(notas ? [{ id: 'notas', titulo: 'Notas financieras' }] : [])
     ].map((sesion, i) => ({ ...sesion, numero: i + 1 }));
     const numSesion = id => (sesionesInforme.find(x => x.id === id) || {}).numero || '';
-    // Página de cada apartado: cada sección mayor empieza en página nueva y el
-    // flujo mensual se estima a 34 filas por página.
-    const paginasInforme = { historico: 1, firmas: 1, resumen: 3 };
-    {
-        let pagina = 4;
-        if (graficoDataUrl) paginasInforme.grafico = pagina++;
-        if (hitosCobro && hitosCobro.length) paginasInforme.hitos = pagina++;
-        paginasInforme.flujo = pagina;
-        pagina += Math.max(1, Math.ceil((filas ? filas.length : 0) / 34));
-        if (notas) paginasInforme.notas = pagina;
-    }
+    // Página de cada apartado: si el informe se midió antes de imprimir, esas
+    // son las reales; si no, se estima el flujo continuo (34 filas/página).
+    const paginasInforme = (d && d.paginas && typeof d.paginas === 'object')
+        ? d.paginas
+        : (() => {
+            const paginas = { historico: 1, firmas: 1, resumen: 3, grafico: 3, hitos: 3, flujo: 3 };
+            paginas.notas = 3 + Math.max(0, Math.ceil((filas ? filas.length : 0) / 34) - 1);
+            return paginas;
+        })();
     const paginaSesion = id => paginasInforme[id] || '';
     const logoHtml = logoSrcAbs
         ? `<img class="logo-destinatario" src="${esc(logoSrcAbs)}" alt="Logo de ${esc(destinatario || '')}">`
@@ -1593,7 +1591,7 @@ function _htmlInformeFinanciero(d) {
     .indice a { color: inherit; text-decoration: none; }
     .indice a { display: flex; justify-content: space-between; gap: 16px; }
     .indice-pagina { color: #64748B; font-weight: 700; }
-    #grafico, #hitos, #flujo, #notas { page-break-before: always; }
+    #historico, #firmas, #resumen, #grafico, #hitos, #flujo, #notas { page-break-inside: avoid; }
     #indice { page-break-before: always; }
     .indice { page-break-after: always; }
     #resumen { page-break-before: always; }
@@ -1768,6 +1766,60 @@ function actualizarVistaPreviaInforme() {
     }, 250);
 }
 
+/**
+ * Mide en un iframe oculto (ancho útil A4) en qué página cae cada apartado,
+ * para que el índice sea exacto aunque las secciones vayan seguidas.
+ */
+function _medirPaginasInforme(html) {
+    return new Promise(resolve => {
+        const iframe = document.createElement('iframe');
+        iframe.title = 'Medición de páginas del informe';
+        iframe.style.cssText = 'position:fixed;left:-99999px;top:0;width:688px;height:1123px;visibility:hidden';
+        iframe.setAttribute('sandbox', 'allow-same-origin');
+        let terminado = false;
+        const terminar = (paginas) => {
+            if (terminado) return;
+            terminado = true;
+            iframe.remove();
+            resolve(paginas);
+        };
+        iframe.onload = () => {
+            try {
+                const doc = iframe.contentDocument;
+                const win = iframe.contentWindow;
+                const orden = ['historico', 'firmas', 'indice', 'resumen', 'grafico', 'hitos', 'flujo', 'notas'];
+                const tops = {};
+                orden.forEach(id => {
+                    const el = doc.getElementById(id);
+                    if (el) tops[id] = el.getBoundingClientRect().top + (win.scrollY || 0);
+                });
+                const altoPagina = 268 * 96 / 25.4; // 268 mm útiles a 96 dpi
+                const paginas = {};
+                let pagina = 1;
+                let cursor = 0;
+                let anterior = null;
+                orden.forEach(id => {
+                    if (tops[id] == null) return;
+                    if (anterior == null) { anterior = tops[id]; paginas[id] = pagina; return; }
+                    cursor += tops[id] - anterior;
+                    anterior = tops[id];
+                    if (id === 'indice' || id === 'resumen') { pagina++; cursor = 0; }
+                    else {
+                        while (cursor >= altoPagina) { pagina++; cursor -= altoPagina; }
+                    }
+                    paginas[id] = pagina;
+                });
+                terminar(paginas);
+            } catch {
+                terminar(null);
+            }
+        };
+        iframe.srcdoc = html;
+        document.body.appendChild(iframe);
+        setTimeout(() => terminar(null), 4000);
+    });
+}
+
 async function generarInformeFinanciero() {
     if (typeof proyecto === 'undefined' || !proyecto) {
         mostrarToast('No hay proyecto abierto', 'error');
@@ -1786,6 +1838,10 @@ async function generarInformeFinanciero() {
     if (logoResuelto.startsWith('data:')) { _logoInformeActual = logoResuelto; _logoInformeUsarWip = false; datosInforme.logoSrc = logoResuelto; }
     _guardarInformeFinanciero({ destinatario: datosInforme.destinatario, notas, modelo, fuente, generadoPor, versionDocumento, descripcionRevision, elaboradoPor, revisadoPor, aprobadoPor });
 
+    // Medir la paginación real (sin el script de impresión) y fijarla en el registro.
+    const htmlMedicion = _htmlInformeFinanciero(datosInforme).replace(/<script>[\s\S]*?<\/script>/g, '');
+    const paginasMedidas = await _medirPaginasInforme(htmlMedicion);
+    if (paginasMedidas) datosInforme.paginas = paginasMedidas;
     const registro = _registrarInformeFinanciero(datosInforme);
     const ventana = window.open('', '_blank');
     if (!ventana) {
