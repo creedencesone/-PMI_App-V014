@@ -1491,6 +1491,18 @@ function _htmlInformeFinanciero(d) {
         ...(notas ? [{ id: 'notas', titulo: 'Notas financieras' }] : [])
     ].map((sesion, i) => ({ ...sesion, numero: i + 1 }));
     const numSesion = id => (sesionesInforme.find(x => x.id === id) || {}).numero || '';
+    // Página de cada apartado: cada sección mayor empieza en página nueva y el
+    // flujo mensual se estima a 34 filas por página.
+    const paginasInforme = { historico: 1, firmas: 1, resumen: 3 };
+    {
+        let pagina = 4;
+        if (graficoDataUrl) paginasInforme.grafico = pagina++;
+        if (hitosCobro && hitosCobro.length) paginasInforme.hitos = pagina++;
+        paginasInforme.flujo = pagina;
+        pagina += Math.max(1, Math.ceil((filas ? filas.length : 0) / 34));
+        if (notas) paginasInforme.notas = pagina;
+    }
+    const paginaSesion = id => paginasInforme[id] || '';
     const logoHtml = logoSrcAbs
         ? `<img class="logo-destinatario" src="${esc(logoSrcAbs)}" alt="Logo de ${esc(destinatario || '')}">`
         : '';
@@ -1580,7 +1592,9 @@ function _htmlInformeFinanciero(d) {
     .indice { list-style: none; padding: 0; margin: 0 0 18px; font-size: 13px; }
     .indice li { padding: 6px 2px; border-bottom: 1px dotted #CBD5E1; }
     .indice a { color: inherit; text-decoration: none; }
-    .indice a::after { content: target-counter(attr(href), page); float: right; color: #64748B; }
+    .indice a { display: flex; justify-content: space-between; gap: 16px; }
+    .indice-pagina { color: #64748B; font-weight: 700; }
+    #grafico, #hitos, #flujo, #notas { page-break-before: always; }
     #indice { page-break-before: always; }
     .indice { page-break-after: always; }
     #resumen { page-break-before: always; }
@@ -1638,7 +1652,7 @@ function _htmlInformeFinanciero(d) {
 
 <h2 id="indice">Índice</h2>
 <ol class="indice">
-    ${sesionesInforme.map(ses => `<li><a href="#${ses.id}">${ses.numero}. ${esc(ses.titulo)}</a></li>`).join('')}
+    ${sesionesInforme.map(ses => `<li><a href="#${ses.id}"><span>${ses.numero}. ${esc(ses.titulo)}</span><span class="indice-pagina">${paginaSesion(ses.id)}</span></a></li>`).join('')}
 </ol>
 
 <h2 id="resumen">${numSesion('resumen')}. Resumen financiero</h2>
