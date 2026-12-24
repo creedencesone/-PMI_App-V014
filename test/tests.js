@@ -2149,3 +2149,26 @@ QUnit.test('el registro de informes asigna códigos correlativos por año', asse
     assert.deepEqual(r.codigos, ['INF-2026-001', 'INF-2026-002', 'INF-2027-001']);
     assert.strictEqual(r.total, 3, 'los tres quedan registrados en el proyecto');
 });
+
+QUnit.test('el informe financiero aplica el modelo elegido (Standard por defecto)', assert => {
+    const fs = process.getBuiltinModule('fs');
+    const path = process.getBuiltinModule('path');
+    const vm = process.getBuiltinModule('vm');
+    const contexto = {
+        console: { log() {}, warn() {}, error() {} },
+        localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+        formatearMoneda: (v, m) => `${v} ${m || ''}`,
+        convertirEntreMonedas: v => v,
+        proyecto: { id: 'p1', monedaBase: 'EUR', hitosFinancieros: [] }
+    };
+    contexto.window = contexto;
+    const ctx = vm.createContext(contexto);
+    vm.runInContext(fs.readFileSync(path.join(process.cwd(), 'js/panels/venta-cashflow.js'), 'utf8'), ctx, { filename: 'venta-cashflow.js' });
+    const base = { nombreProyecto: 'P', totales: {}, filas: [], hitosCobro: [] };
+    const premium = vm.runInContext(`_htmlInformeFinanciero(${JSON.stringify({ ...base, modelo: 'premium' })})`, ctx);
+    const elegante = vm.runInContext(`_htmlInformeFinanciero(${JSON.stringify({ ...base, modelo: 'elegante' })})`, ctx);
+    const porDefecto = vm.runInContext(`_htmlInformeFinanciero(${JSON.stringify(base)})`, ctx);
+    assert.true(premium.includes('<body class="modelo-premium">'), 'Premium usa su plantilla');
+    assert.true(elegante.includes('<body class="modelo-elegante">'), 'Elegante usa su plantilla');
+    assert.true(porDefecto.includes('<body class="modelo-standard">'), 'sin modelo explícito es Standard');
+});

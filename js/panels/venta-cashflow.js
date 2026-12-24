@@ -1156,6 +1156,7 @@ function _guardarInformeFinanciero(cfg) {
         localStorage.setItem(_claveInformeFinanciero(), JSON.stringify({
             destinatario: cfg.destinatario || '',
             notas: cfg.notas || '',
+            modelo: ['standard', 'elegante', 'premium'].includes(cfg.modelo) ? cfg.modelo : 'standard',
             logoDataUrl: _logoInformeActual || '',
             usarWip: _logoInformeUsarWip !== false
         }));
@@ -1317,6 +1318,14 @@ function quitarLogoInforme() {
     _pintarVistaLogoInforme();
 }
 
+function actualizarVistaModeloInforme() {
+    const elegido = document.querySelector('input[name="infFinModelo"]:checked');
+    document.querySelectorAll('.informe-modelo-card').forEach(card => {
+        const input = card.closest('.informe-modelo')?.querySelector('input[name="infFinModelo"]');
+        card.classList.toggle('selected', !!input && !!elegido && input.value === elegido.value);
+    });
+}
+
 function abrirInformeFinanciero() {
     if (typeof proyecto === 'undefined' || !proyecto) {
         mostrarToast('No hay proyecto abierto', 'error');
@@ -1331,6 +1340,35 @@ function abrirInformeFinanciero() {
         <div class="modal-header">
             <h3 id="infFinTitulo">Informe financiero del proyecto</h3>
             <span class="close-modal" onclick="cerrarModalGeneric()" aria-label="Cerrar diálogo">&times;</span>
+        </div>
+        <div class="form-group">
+            <span class="form-label" id="infFinModeloLabel">Modelo de informe</span>
+            <div class="informe-modelos" role="radiogroup" aria-labelledby="infFinModeloLabel">
+                <label class="informe-modelo">
+                    <input type="radio" name="infFinModelo" value="standard" ${(!cfg.modelo || cfg.modelo === 'standard') ? 'checked' : ''} onchange="actualizarVistaModeloInforme()">
+                    <span class="informe-modelo-card mock-standard">
+                        <i class="mock-logo"></i><b>Informe financiero</b>
+                        <i class="mock-line"></i><i class="mock-line corto"></i>
+                        <small>Limpio y directo</small>
+                    </span>
+                </label>
+                <label class="informe-modelo">
+                    <input type="radio" name="infFinModelo" value="elegante" ${cfg.modelo === 'elegante' ? 'checked' : ''} onchange="actualizarVistaModeloInforme()">
+                    <span class="informe-modelo-card mock-elegante">
+                        <i class="mock-logo"></i><b>Informe financiero</b>
+                        <i class="mock-line"></i><i class="mock-line corto"></i>
+                        <small>Clásico, serif y dorado</small>
+                    </span>
+                </label>
+                <label class="informe-modelo">
+                    <input type="radio" name="infFinModelo" value="premium" ${cfg.modelo === 'premium' ? 'checked' : ''} onchange="actualizarVistaModeloInforme()">
+                    <span class="informe-modelo-card mock-premium">
+                        <i class="mock-logo"></i><b>Informe financiero</b>
+                        <i class="mock-line"></i><i class="mock-line corto"></i>
+                        <small>Oscuro y ejecutivo</small>
+                    </span>
+                </label>
+            </div>
         </div>
         <div class="form-group">
             <label for="infFinDestinatario">Empresa destinataria</label>
@@ -1369,15 +1407,22 @@ function abrirInformeFinanciero() {
     const modal = document.getElementById('genericModal');
     if (modal && typeof window.abrirModalAccesible === 'function') window.abrirModalAccesible(modal);
     _pintarVistaLogoInforme();
+    actualizarVistaModeloInforme();
     const dest = document.getElementById('infFinDestinatario');
     if (dest) dest.focus();
 }
 
 function _htmlInformeFinanciero(d) {
     const { codigo, nombreProyecto, destinatario, fechaInicio, fechaFinPlan: fechaFin, fechaInforme, notas, estadoTexto, moneda, condicionesPago, precioVentaTexto, logoSrc, totales, filas, hitosCobro, graficoDataUrl } = d || {};
+    const modelo = ['standard', 'elegante', 'premium'].includes(d && d.modelo) ? d.modelo : 'standard';
     const esc = _escInforme;
-    const logoHtml = logoSrc
-        ? `<img class="logo-destinatario" src="${esc(logoSrc)}" alt="Logo de ${esc(destinatario || '')}">`
+    // La ventana del informe no hereda la ruta de la app: el logo por defecto va absoluto.
+    let logoSrcAbs = logoSrc || '';
+    if (logoSrcAbs && !/^(data:|https?:|\/)/.test(logoSrcAbs)) {
+        try { logoSrcAbs = new URL(logoSrcAbs, document.baseURI).href; } catch { /* se deja tal cual */ }
+    }
+    const logoHtml = logoSrcAbs
+        ? `<img class="logo-destinatario" src="${esc(logoSrcAbs)}" alt="Logo de ${esc(destinatario || '')}">`
         : '';
     return `<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><title>Informe financiero ${codigo ? esc(codigo) + ' · ' : ''}${esc(nombreProyecto)}</title>
@@ -1409,12 +1454,42 @@ function _htmlInformeFinanciero(d) {
     .kpi .valor { font-size: 18px; font-weight: 700; color: #0F172A; margin-top: 4px; }
     .grafico-cashflow { width: 100%; height: auto; border: 1px solid #E2E8F0; border-radius: 10px; page-break-inside: avoid; }
     .negativo { color: #DC2626 !important; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+    /* --- Modelo Elegante: serif clásica, marco dorado --- */
+    body.modelo-elegante { font-family: Georgia, 'Times New Roman', serif; }
+    body.modelo-elegante .portada { border: 4px double #B9975B; padding: 28px 18px; }
+    body.modelo-elegante .eyebrow { color: #8A6D3B; letter-spacing: .45em; }
+    body.modelo-elegante .portada h1 { font-family: Georgia, 'Times New Roman', serif; font-weight: 400; color: #1C1917; }
+    body.modelo-elegante .portada .proyecto { font-style: italic; color: #44403C; }
+    body.modelo-elegante .fechas { border-top: 1px solid #B9975B; border-bottom: 1px solid #B9975B; }
+    body.modelo-elegante .fechas td:first-child { color: #8A6D3B; font-weight: 400; }
+    body.modelo-elegante h2 { font-family: Georgia, 'Times New Roman', serif; color: #8A6D3B; font-weight: 400; letter-spacing: .06em; }
+    body.modelo-elegante table.datos th { background: #FAF6EC; }
+    body.modelo-elegante .kpi .valor { font-family: Georgia, 'Times New Roman', serif; }
+
+    /* --- Modelo Premium: portada oscura ejecutiva --- */
+    body.modelo-premium { font-family: 'Segoe UI', Arial, Helvetica, sans-serif; }
+    body.modelo-premium .portada { background: linear-gradient(160deg, #0B1220 0%, #14213D 60%, #1D3557 100%); color: #E2E8F0; padding: 30px 22px; }
+    body.modelo-premium .logo-destinatario { background: #FFFFFF; padding: 14px 20px; border-radius: 14px; }
+    body.modelo-premium .eyebrow { color: #38BDF8; }
+    body.modelo-premium .portada h1 { color: #FFFFFF; font-size: 42px; font-weight: 800; letter-spacing: -.01em; }
+    body.modelo-premium .portada .proyecto { color: #CBD5E1; }
+    body.modelo-premium .portada .destinatario { color: #94A3B8; }
+    body.modelo-premium .portada .destinatario strong { color: #FFFFFF; }
+    body.modelo-premium .fechas { border-top: 3px solid #38BDF8; border-bottom: 3px solid #38BDF8; }
+    body.modelo-premium .fechas td { color: #F1F5F9; }
+    body.modelo-premium .fechas td:first-child { color: #94A3B8; }
+    body.modelo-premium .portada .empresa-emisora { color: #94A3B8; }
+    body.modelo-premium h2 { color: #0F2A44; }
+    body.modelo-premium table.datos th { background: #0F2A44; color: #FFFFFF; }
+    body.modelo-premium .kpi .valor { color: #0F2A44; }
     .positivo { color: #047857 !important; }
     .nota { white-space: pre-wrap; font-size: 12px; line-height: 1.5; }
     .meta { font-size: 11px; color: #64748B; margin-bottom: 8px; }
     footer { margin-top: 20px; font-size: 10px; color: #94A3B8; border-top: 1px solid #E2E8F0; padding-top: 8px; }
 </style></head>
-<body>
+<body class="modelo-${modelo}">
 <section class="portada">
     ${logoHtml}
     <div class="eyebrow">PMI Mind · Gestión financiera</div>
@@ -1473,7 +1548,24 @@ ${notas ? `<h2>Notas financieras</h2><p class="nota">${esc(notas)}</p>` : ''}
 </body></html>`;
 }
 
-function generarInformeFinanciero() {
+async function _logoInformeComoDataUrl(src) {
+    if (!src || src.startsWith('data:')) return src || '';
+    try {
+        const r = await fetch(src);
+        if (!r.ok) return src;
+        const blob = await r.blob();
+        return await new Promise((resolve, rechazar) => {
+            const lector = new FileReader();
+            lector.onload = () => resolve(String(lector.result || src));
+            lector.onerror = () => rechazar(new Error('logo'));
+            lector.readAsDataURL(blob);
+        });
+    } catch {
+        return src;
+    }
+}
+
+async function generarInformeFinanciero() {
     if (typeof proyecto === 'undefined' || !proyecto) {
         mostrarToast('No hay proyecto abierto', 'error');
         return;
@@ -1490,7 +1582,12 @@ function generarInformeFinanciero() {
         if (campo) campo.focus();
         return;
     }
-    _guardarInformeFinanciero({ destinatario, notas });
+    const modeloEl = document.querySelector('input[name="infFinModelo"]:checked');
+    const modelo = (modeloEl && ['standard', 'elegante', 'premium'].includes(modeloEl.value)) ? modeloEl.value : 'standard';
+    // El logo por defecto se incrusta como imagen: la ventana del informe no hereda la ruta.
+    const logoResuelto = await _logoInformeComoDataUrl(_srcLogoInforme());
+    if (logoResuelto.startsWith('data:')) { _logoInformeActual = logoResuelto; _logoInformeUsarWip = false; }
+    _guardarInformeFinanciero({ destinatario, notas, modelo });
 
     // No recalcular aquí: reiniciaría la animación del gráfico antes de capturarlo.
     // Los datos ya se recalcularon al abrir el modal.
@@ -1506,6 +1603,7 @@ function generarInformeFinanciero() {
     const srcLogo = _srcLogoInforme();
     const datosInforme = {
         codigo: '',
+        modelo,
         nombreProyecto: proyecto.nombre || 'Proyecto',
         destinatario,
         fechaInicio,
@@ -1652,6 +1750,7 @@ async function eliminarInformeFinanciero(id) {
 }
 
 window.abrirInformeFinanciero = abrirInformeFinanciero;
+window.actualizarVistaModeloInforme = actualizarVistaModeloInforme;
 window.abrirRegistroInformesFinancieros = abrirRegistroInformesFinancieros;
 window.abrirInformeFinancieroRegistrado = abrirInformeFinancieroRegistrado;
 window.eliminarInformeFinanciero = eliminarInformeFinanciero;

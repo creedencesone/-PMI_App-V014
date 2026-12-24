@@ -6877,3 +6877,26 @@ html:not([data-theme="light"]) .pm-col-green .pm-col-subtitle { color: #FFFFFF !
 .informe-logo-preview { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-bottom: 10px; padding: 12px; border: 1px dashed var(--border-color, rgba(127, 127, 127, .35)); border-radius: 10px; }
 .informe-logo-preview img { max-width: 240px; max-height: 72px; object-fit: contain; }
 .informe-logo-preview span { font-size: 11px; color: var(--text-muted, #9CA3AF); }
+
+/* Informe financiero: selector de modelo (Standard / Elegante / Premium) */
+.informe-modelos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.informe-modelo { cursor: pointer; }
+.informe-modelo input { position: absolute; opacity: 0; pointer-events: none; }
+.informe-modelo-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 10px 10px; border: 2px solid var(--border-color, rgba(127, 127, 127, .3)); border-radius: 12px; background: #fff; color: #1F2937; text-align: center; transition: border-color .15s ease, box-shadow .15s ease; height: 100%; }
+.informe-modelo-card.selected, .informe-modelo input:checked + .informe-modelo-card { border-color: var(--color-primary, #007AFF); box-shadow: 0 0 0 3px var(--color-primary-subtle, rgba(0, 122, 255, .18)); }
+.informe-modelo-card b { font-size: 13px; }
+.informe-modelo-card small { font-size: 10px; color: #64748B; }
+.informe-modelo-card .mock-logo { width: 44px; height: 14px; border-radius: 3px; background: #CBD5E1; display: block; }
+.informe-modelo-card .mock-line { width: 70%; height: 5px; border-radius: 3px; background: #E2E8F0; display: block; }
+.informe-modelo-card .mock-line.corto { width: 45%; }
+.mock-standard { font-family: Arial, Helvetica, sans-serif; }
+.mock-standard b { color: #0F172A; }
+.mock-elegante { font-family: Georgia, 'Times New Roman', serif; border-style: double; }
+.mock-elegante b { color: #1C1917; font-weight: 400; }
+.mock-elegante .mock-logo { background: #B9975B; }
+.mock-premium { background: linear-gradient(160deg, #0B1220, #1D3557); color: #F1F5F9; }
+.mock-premium b { color: #FFFFFF; }
+.mock-premium small { color: #94A3B8; }
+.mock-premium .mock-logo { background: #FFFFFF; }
+.mock-premium .mock-line { background: #38BDF8; }
+@media (max-width: 560px) { .informe-modelos { grid-template-columns: 1fr; } }
