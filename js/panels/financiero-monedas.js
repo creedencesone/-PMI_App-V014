@@ -579,28 +579,26 @@ function guardarTiposCambioCache(fuente) {
 
 /** Monedas que el proyecto usa de verdad: base, venta y las de sus registros. */
 /**
- * Importes de compra por moneda (materiales, servicios y viajes), en su
- * moneda original. Es la exposición a divisas del lado del gasto.
+ * Monedas de compra: salen de los materiales registrados en el proyecto.
+ * Cada compra puede estar en una moneda distinta (UE, EE. UU., China o la
+ * del propio país); se agregan por moneda aunque el importe aún sea 0.
  */
 function _comprasPorMoneda() {
     const p = (typeof proyecto !== 'undefined' && proyecto) ? proyecto : {};
     const base = p.monedaBase || 'EUR';
     const mapa = new Map();
-    const sumar = (moneda, importe) => {
-        const m = String(moneda || base);
-        const total = Number(importe) || 0;
-        if (!(total > 0)) return;
-        mapa.set(m, (mapa.get(m) || 0) + total);
-    };
-    (Array.isArray(p.materiales) ? p.materiales : []).forEach(m => sumar(m.moneda, (Number(m.cantidad) || 0) * (Number(m.costeUnitario) || 0) + (Number(m.costeEnvio) || 0)));
-    (Array.isArray(p.servicios) ? p.servicios : []).forEach(sv => sumar(sv.moneda, (Number(sv.cantidad) || 0) * (Number(sv.costeUnitario) || 0) * (1 + (Number(sv.impuesto) || 0) / 100)));
-    (Array.isArray(p.viajes) ? p.viajes : []).forEach(v => sumar(v.moneda, (Number(v.costeVuelos) || 0) + (Number(v.costeHotel) || 0) + (Number(v.costeComidas) || 0) + (Number(v.costeTraslados) || 0)));
+    (Array.isArray(p.materiales) ? p.materiales : []).forEach(m => {
+        const moneda = String((m && m.moneda) || base);
+        if (!mapa.has(moneda)) mapa.set(moneda, 0);
+        const total = (Number(m.cantidad) || 0) * (Number(m.costeUnitario) || 0) + (Number(m.costeEnvio) || 0);
+        if (total > 0) mapa.set(moneda, mapa.get(moneda) + total);
+    });
     return mapa;
 }
 
 function monedasRelevantesProyecto() {
-    // Solo lo que el usuario pidió ver: moneda del proyecto, moneda de cobro
-    // y monedas de compra. El resto queda en «Otras monedas».
+    // Solo lo pedido: moneda del proyecto, moneda de cobro y monedas con las
+    // que se compra (las de los materiales). El resto queda en «Otras monedas».
     const p = (typeof proyecto !== 'undefined' && proyecto) ? proyecto : {};
     const monedas = new Set();
     [p.monedaBase, p.monedaVenta].forEach(m => { if (m) monedas.add(String(m)); });
