@@ -1188,6 +1188,37 @@ function _filasCashflowInforme() {
     });
 }
 
+/**
+ * Captura el gráfico de Cashflow como imagen (JPEG reducido) para incrustarlo
+ * en el informe y conservarlo en el registro. Devuelve '' si no hay gráfico.
+ */
+function _capturarGraficoCashflow() {
+    // Termina la animación del gráfico para que la captura no salga en blanco.
+    try {
+        if (typeof cashflowChart !== 'undefined' && cashflowChart) {
+            if (typeof cashflowChart.update === 'function') cashflowChart.update('none');
+            if (typeof cashflowChart.draw === 'function') cashflowChart.draw();
+        }
+    } catch { /* sin gráfico */ }
+    const canvas = document.getElementById('cashflowChart');
+    if (!canvas || !canvas.width || !canvas.height) return '';
+    try {
+        const esOscuro = document.documentElement.getAttribute('data-theme') !== 'light';
+        const destino = document.createElement('canvas');
+        const escala = Math.min(1, 1200 / canvas.width);
+        destino.width = Math.max(1, Math.round(canvas.width * escala));
+        destino.height = Math.max(1, Math.round(canvas.height * escala));
+        const ctx = destino.getContext('2d');
+        // El gráfico usa texto claro en tema oscuro: fondo acorde para que se lea.
+        ctx.fillStyle = esOscuro ? '#1F2937' : '#FFFFFF';
+        ctx.fillRect(0, 0, destino.width, destino.height);
+        ctx.drawImage(canvas, 0, 0, destino.width, destino.height);
+        return destino.toDataURL('image/jpeg', 0.85);
+    } catch {
+        return '';
+    }
+}
+
 function _totalesCashflowInforme() {
     const txt = id => { const el = document.getElementById(id); return el ? (el.textContent || '').trim() : ''; };
     return {
@@ -1343,7 +1374,7 @@ function abrirInformeFinanciero() {
 }
 
 function _htmlInformeFinanciero(d) {
-    const { codigo, nombreProyecto, destinatario, fechaInicio, fechaFinPlan: fechaFin, fechaInforme, notas, estadoTexto, moneda, condicionesPago, precioVentaTexto, logoSrc, totales, filas, hitosCobro } = d || {};
+    const { codigo, nombreProyecto, destinatario, fechaInicio, fechaFinPlan: fechaFin, fechaInforme, notas, estadoTexto, moneda, condicionesPago, precioVentaTexto, logoSrc, totales, filas, hitosCobro, graficoDataUrl } = d || {};
     const esc = _escInforme;
     const logoHtml = logoSrc
         ? `<img class="logo-destinatario" src="${esc(logoSrc)}" alt="Logo de ${esc(destinatario || '')}">`
@@ -1376,6 +1407,7 @@ function _htmlInformeFinanciero(d) {
     .kpi { display: table-cell; border: 1px solid #CBD5E1; border-radius: 10px; padding: 12px; text-align: center; vertical-align: top; }
     .kpi .label { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: #64748B; }
     .kpi .valor { font-size: 18px; font-weight: 700; color: #0F172A; margin-top: 4px; }
+    .grafico-cashflow { width: 100%; height: auto; border: 1px solid #E2E8F0; border-radius: 10px; page-break-inside: avoid; }
     .negativo { color: #DC2626 !important; }
     .positivo { color: #047857 !important; }
     .nota { white-space: pre-wrap; font-size: 12px; line-height: 1.5; }
@@ -1418,6 +1450,9 @@ function _htmlInformeFinanciero(d) {
     ${condicionesPago ? `<tr><td>Condiciones de pago</td><td>${esc(condicionesPago)}</td></tr>` : ''}
 </table>
 
+${graficoDataUrl ? `<h2>Gráfico de flujo de caja</h2>
+<img class="grafico-cashflow" src="${esc(graficoDataUrl)}" alt="Gráfico de flujo de caja del proyecto">` : ''}
+
 ${hitosCobro.length ? `<h2>Hitos de cobro</h2>
 <table class="datos">
     <tr><th>Hito</th><th>Periodo</th><th>%</th><th class="num">Importe</th><th>Método</th></tr>
@@ -1457,8 +1492,11 @@ function generarInformeFinanciero() {
     }
     _guardarInformeFinanciero({ destinatario, notas });
 
+    // No recalcular aquí: reiniciaría la animación del gráfico antes de capturarlo.
+    // Los datos ya se recalcularon al abrir el modal.
     const totales = _totalesCashflowInforme();
     const filas = _filasCashflowInforme();
+    const graficoDataUrl = _capturarGraficoCashflow();
     const hitosCobro = _hitosCobroInforme();
     const estado = (typeof normalizarEstadoProyecto === 'function')
         ? normalizarEstadoProyecto(proyecto.estado)
@@ -1482,7 +1520,8 @@ function generarInformeFinanciero() {
         logoSrc: srcLogo,
         totales,
         filas,
-        hitosCobro
+        hitosCobro,
+        graficoDataUrl
     };
     const registro = _registrarInformeFinanciero(datosInforme);
     const ventana = window.open('', '_blank');
