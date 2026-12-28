@@ -1,4 +1,4 @@
-const CACHE = 'pmi-mind-v105';
+const CACHE = 'pmi-mind-v106';
 const PRECACHE_URLS = [
     // BEGIN GENERATED PRECACHE
     '/',
@@ -26,7 +26,7 @@ const PRECACHE_URLS = [
     '/js/core/csv.js?v=20261121l',
     '/js/core/dates.js?v=20261121l',
     '/js/core/evm.js?v=20261223a',
-    '/js/core/finance.js?v=20261223j',
+    '/js/core/finance.js?v=20261228a',
     '/js/core/keyboard-a11y.js?v=20261121l',
     '/js/core/linea-base.js?v=20261121l',
     '/js/core/modal-a11y.js?v=20261223d',
@@ -49,7 +49,7 @@ const PRECACHE_URLS = [
     '/js/panels/edt-panel.js?v=20261223g',
     '/js/panels/entregables.js?v=20261222e',
     '/js/panels/equipo-servicios.js?v=20261223g',
-    '/js/panels/financiero-monedas.js?v=20261224m',
+    '/js/panels/financiero-monedas.js?v=20261228a',
     '/js/panels/gantt.js?v=20261223g',
     '/js/panels/garantia-viajes-avales.js?v=20261223g',
     '/js/panels/grafico-monedas.js?v=20261121l',
@@ -59,7 +59,7 @@ const PRECACHE_URLS = [
     '/js/panels/informe-ejecutivo.js?v=20261223d',
     '/js/panels/logistica-3d.js?v=20261223g',
     '/js/panels/manual.js?v=20261121l',
-    '/js/panels/materiales.js?v=20261223g',
+    '/js/panels/materiales.js?v=20261228a',
     '/js/panels/montecarlo.js?v=20261121l',
     '/js/panels/navegacion-auth.js?v=20261223i',
     '/js/panels/organigrama.js?v=20261223g',
@@ -72,7 +72,7 @@ const PRECACHE_URLS = [
     '/js/panels/riesgos.js?v=20261223f',
     '/js/panels/scrum.js?v=20261223g',
     '/js/panels/stakeholders.js?v=20261223g',
-    '/js/panels/venta-cashflow.js?v=20261224k',
+    '/js/panels/venta-cashflow.js?v=20261228a',
     '/js/services/DataService.js?v=20261222f',
     '/js/services/LocalAIService.js?v=20261121l',
     '/js/services/supabaseClient.bundle.js',
@@ -91,7 +91,7 @@ const PRECACHE_URLS = [
     '/LogosWIP/WIP_LOGO.png',
     '/manifest.json',
     '/proyecto.html',
-    '/styles.css?v=20261224l',
+    '/styles.css?v=20261228a',
     // END GENERATED PRECACHE
 ];
 

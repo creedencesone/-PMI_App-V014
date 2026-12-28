@@ -56,6 +56,19 @@ function convertirMoneda(valor, monedaOrigen, monedaBase) {
     return aBase(numero, monedaOrigen, monedaBase);
 }
 
+/** Total de compra de un material en moneda base: cantidad × unitario + envío + seguro + aduana. */
+function totalCompraMaterial(m) {
+    if (!m) return 0;
+    const moneda = m.moneda || (typeof proyecto !== 'undefined' && proyecto?.monedaBase) || 'EUR';
+    const cantidad = Number(m.cantidad) || 0;
+    const unitarioBase = convertirMoneda(Number(m.costeUnitario) || 0, moneda);
+    const envioBase = convertirMoneda(Number(m.costeEnvio) || 0, m.monedaEnvio || moneda);
+    const seguroPorc = (cantidad * unitarioBase) * ((Number(m.seguroPorcentaje) || 0) / 100);
+    const seguroFijoBase = convertirMoneda(Number(m.seguroFijo) || 0, moneda);
+    const aduanaBase = convertirMoneda(Number(m.gastosAduana) || 0, m.monedaAduana || moneda);
+    return cantidad * unitarioBase + envioBase + seguroPorc + seguroFijoBase + aduanaBase;
+}
+
 /** Ingreso/precio de venta expresado siempre en moneda base. */
 function precioVentaEnBase(proyectoParam) {
     const p = proyectoParam || (typeof proyecto !== 'undefined' ? proyecto : null);
@@ -145,6 +158,7 @@ window.aBase = aBase;
 window.convertirMoneda = convertirMoneda;
 window.convertirEntreMonedas = convertirEntreMonedas;
 window.precioVentaEnBase = precioVentaEnBase;
+window.totalCompraMaterial = totalCompraMaterial;
 window.formatearMoneda = formatearMoneda;
 window.getMonedaSimbolo = getMonedaSimbolo;
 window.calcularROI2 = calcularROI;

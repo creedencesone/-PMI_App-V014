@@ -391,18 +391,26 @@ function calcularCashflow() {
 
     // Materiales
     (proyecto.materiales || []).forEach(m => {
-        if (m.mes) meses.push(m.mes);
+        const mesCompraMaterial = Number(m.mes) || 1;
+        if (m.mes) meses.push(mesCompraMaterial);
+        if (m.mesRecepcion) meses.push(m.mesRecepcion);
         // También considerar meses de pagos diferidos de materiales
         if (m.condicionesPago) {
             const cp = m.condicionesPago;
-            if (cp.tipo === 'porcentajes' && cp.tramos) {
-                cp.tramos.forEach(t => { if (t.mes) meses.push(t.mes); });
-            } else if (cp.tipo === 'plazo' && m.mes) {
-                const mesesPlazo = Math.ceil(cp.plazoDias / 30);
-                meses.push(m.mes + mesesPlazo);
-            } else if (cp.tipo === 'mixto' && m.mes) {
-                const mesesPlazo = Math.ceil(cp.plazoResto / 30);
-                meses.push(m.mes + mesesPlazo);
+            const mesBaseMat = (cp.plazoReferencia === 'recepcion' && m.mesRecepcion) ? m.mesRecepcion : mesCompraMaterial;
+            if (cp.tipo === 'contra_recepcion') {
+                meses.push(Number(m.mesRecepcion) || mesCompraMaterial);
+            } else if (cp.tipo === 'porcentajes' && cp.tramos) {
+                cp.tramos.forEach(t => {
+                    if (t.mes) meses.push(Number(t.mes));
+                    else meses.push(t.momento === 'recepcion' ? (Number(m.mesRecepcion) || mesCompraMaterial) : mesCompraMaterial);
+                });
+            } else if (cp.tipo === 'plazo') {
+                const mesesPlazo = Math.ceil((Number(cp.plazoDias) || 0) / 30);
+                meses.push(mesBaseMat + mesesPlazo);
+            } else if (cp.tipo === 'mixto') {
+                const mesesPlazo = Math.ceil((Number(cp.plazoResto) || 0) / 30);
+                meses.push(mesCompraMaterial + mesesPlazo);
             }
         }
     });
@@ -493,24 +501,54 @@ function calcularCashflow() {
     // GASTOS DE MATERIALES CON CONDICIONES DE PAGO
     // ============================================
     (proyecto.materiales || []).forEach(m => {
-        const costeTotalMaterial = convertirMoneda(m.cantidad * m.costeUnitario + (m.costeEnvio || 0), m.moneda);
+        // Total de compra en moneda base: cantidad × unitario + envío + seguro + aduana
+        const costeTotalMaterial = (typeof totalCompraMaterial === 'function')
+            ? totalCompraMaterial(m)
+            : convertirMoneda((Number(m.cantidad) || 0) * (Number(m.costeUnitario) || 0) + (Number(m.costeEnvio) || 0), m.moneda);
+        if (!(costeTotalMaterial > 0)) return;
         const condiciones = m.condicionesPago;
+        const mesCompra = Number(m.mes) || 1;
+        const mesRecepcion = Number(m.mesRecepcion) || mesCompra;
 
         if (!condiciones || condiciones.tipo === 'contado') {
             // Pago de contado en el mes del material
-            let mes = (m.mes || 1) - 1;
+            let mes = mesCompra - 1;
             if (mes >= 0 && mes < maxMes) gastos[mes] += costeTotalMaterial;
+        }
+        else if (condiciones.tipo === 'contra_recepcion') {
+            // Pago contra recepción: gasto en el mes de recepción del material
+            let mes = mesRecepcion - 1;
+            if (mes >= 0 && mes < maxMes) {
+                gastos[mes] += costeTotalMaterial;
+                console.log(` Material "${m.nombre}": pago contra recepción ${formatearMoneda(costeTotalMaterial)} en mes ${mes + 1}`);
+            } else if (mes >= maxMes) {
+                for (let i = maxMes; i <= mes; i++) {
+                    if (gastos[i] === undefined) gastos[i] = 0;
+                }
+                maxMes = mes + 1;
+                gastos[mes] = (gastos[mes] || 0) + costeTotalMaterial;
+            }
         }
         else if (condiciones.tipo === 'porcentajes' && condiciones.tramos) {
             // Distribuir por porcentajes
             let sumaPorcentajes = 0;
             condiciones.tramos.forEach(tramo => {
-                sumaPorcentajes += tramo.porcentaje;
-                let importe = costeTotalMaterial * (tramo.porcentaje / 100);
-                let mes = (tramo.mes || 1) - 1;
+                const porcentaje = Number(tramo.porcentaje) || 0;
+                sumaPorcentajes += porcentaje;
+                let importe = costeTotalMaterial * (porcentaje / 100);
+                const mesTramo = tramo.mes != null
+                    ? (Number(tramo.mes) || 1)
+                    : (tramo.momento === 'recepcion' ? mesRecepcion : mesCompra);
+                let mes = mesTramo - 1;
                 if (mes >= 0 && mes < maxMes) {
                     gastos[mes] += importe;
-                    console.log(` Material "${m.nombre}": ${tramo.porcentaje}% (${formatearMoneda(importe)}) en mes ${tramo.mes}`);
+                    console.log(` Material "${m.nombre}": ${porcentaje}% (${formatearMoneda(importe)}) en mes ${mesTramo}`);
+                } else if (mes >= maxMes) {
+                    for (let i = maxMes; i <= mes; i++) {
+                        if (gastos[i] === undefined) gastos[i] = 0;
+                    }
+                    maxMes = mes + 1;
+                    gastos[mes] = (gastos[mes] || 0) + importe;
                 }
             });
             if (Math.abs(sumaPorcentajes - 100) > 0.1) {
@@ -519,8 +557,9 @@ function calcularCashflow() {
         }
         else if (condiciones.tipo === 'plazo') {
             // Pago a plazo después de la compra/recepción
-            let mesBase = (m.mes || 1) - 1;
-            let mesesPlazo = Math.ceil(condiciones.plazoDias / 30);
+            let mesBaseRef = condiciones.plazoReferencia === 'recepcion' ? mesRecepcion : mesCompra;
+            let mesBase = mesBaseRef - 1;
+            let mesesPlazo = Math.ceil((Number(condiciones.plazoDias) || 0) / 30);
             let mesPago = mesBase + mesesPlazo;
 
             if (mesPago >= 0 && mesPago < maxMes) {
@@ -537,15 +576,15 @@ function calcularCashflow() {
         }
         else if (condiciones.tipo === 'mixto') {
             // Porcentaje inicial ahora, resto a plazo
-            let importeInicial = costeTotalMaterial * (condiciones.porcentajeInicial / 100);
+            let importeInicial = costeTotalMaterial * ((Number(condiciones.porcentajeInicial) || 0) / 100);
             let importeResto = costeTotalMaterial - importeInicial;
-            let mesBase = (m.mes || 1) - 1;
-            let mesesPlazo = Math.ceil(condiciones.plazoResto / 30);
+            let mesBase = mesCompra - 1;
+            let mesesPlazo = Math.ceil((Number(condiciones.plazoResto) || 0) / 30);
 
             // Pago inicial
             if (mesBase >= 0 && mesBase < maxMes) {
                 gastos[mesBase] += importeInicial;
-                console.log(` Material "${m.nombre}": ${condiciones.porcentajeInicial}% inicial (${formatearMoneda(importeInicial)}) en mes ${m.mes}`);
+                console.log(` Material "${m.nombre}": ${condiciones.porcentajeInicial}% inicial (${formatearMoneda(importeInicial)}) en mes ${mesCompra}`);
             }
 
             // Pago del resto

@@ -2,7 +2,7 @@
     const tbody = document.getElementById('materialesBody');
     if (!proyecto.materiales) proyecto.materiales = [];
     if (proyecto.materiales.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="15" class="u-text-center">No hay materiales registrados</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="16" class="u-text-center">No hay materiales registrados</td></tr>';
         return;
     }
 
@@ -16,6 +16,8 @@
         let seguroFijoConv = convertirMoneda(m.seguroFijo || 0, m.moneda);
         let gastosAduanaConv = convertirMoneda(m.gastosAduana || 0, m.monedaAduana || m.moneda);
         let totalCostesAdicionales = costeEnvioConv + seguroCalc + seguroFijoConv + gastosAduanaConv;
+        const subtotalCompra = (Number(m.cantidad) || 0) * convertirMoneda(m.costeUnitario, m.moneda);
+        const totalCompra = (typeof totalCompraMaterial === 'function') ? totalCompraMaterial(m) : (subtotalCompra + totalCostesAdicionales);
 
         let incotermLabel = '';
         switch(m.incoterm) {
@@ -89,13 +91,18 @@
             condicionesPagoHtml = '<span class="badge-pendiente">Sin condiciones</span>';
         }
 
+        const esComprado = m.estadoCompra === 'comprado' || (m.estadoCompra == null && (m.estado === 'recibido' || m.estado === 'completo'));
+        const estadoCompraBadge = `<button type="button" class="material-estado-btn badge-${esComprado ? 'completado' : 'pendiente'}" onclick="alternarEstadoCompra(${m.id})" title="Pulsar para marcar como ${esComprado ? 'no comprado' : 'comprado'}" aria-label="Estado de la compra: ${esComprado ? 'Comprado' : 'No comprado'}">${esComprado ? 'Comprado' : 'No comprado'}</button>`;
+
         return `
             <tr>
                 <td><strong>${escapeHtml(m.nombre)}</strong>${gestionLabel ? `<br><small style="font-size: 9px;">${gestionLabel}</small>` : ''}</td>
                 <td>${escapeHtml(m.proveedor || '-')}</td>
                 <td>${escapeHtml(m.partNumber || '-')}</td>
                 <td>${m.cantidad}</td>
-                <td title="Costo unitario + total compra"><strong>${formatearMoneda(convertirMoneda(m.costeUnitario, m.moneda))}</strong> (${formatearMoneda((Number(m.cantidad) || 0) * convertirMoneda(m.costeUnitario, m.moneda) + (m.costeEnvio || 0))})</td>
+                <td>${formatearMoneda(convertirMoneda(m.costeUnitario, m.moneda))}</td>
+                <td title="Cantidad × coste unitario + envío, seguro y gastos de aduana"><strong>${formatearMoneda(totalCompra)}</strong></td>
+                <td class="u-text-center">${estadoCompraBadge}</td>
                 <td>${m.moneda}</td>
                 <td class="badge-pais">${escapeHtml(m.paisOrigen || 'No especificado')}</td>
                 <td style="background: ${esAgile && m.sprint ? 'rgba(255,140,0,0.15)' : 'rgba(0,122,255,0.1)'};">${periodoMostrar}</td>
@@ -103,7 +110,7 @@
                 <td><span class="badge-pais" style="background:rgba(255,140,0,0.2);">${incotermLabel}</span></td>
                 <td>${formatearMoneda(costeEnvioConv)}</td>
                 <td>${arancelInfo}</td>
-                <td class="u-text-center"><div style="font-size: 85%;"><span class="badge-${m.estado === "recibido" ? "completado" : m.estado === "completo" ? "progress" : "pedido"}" style="margin-right: 4px;">${m.estado || "pedido"}</span>${condicionesPagoHtml}</div></td>
+                <td class="u-text-center">${condicionesPagoHtml}</td>
                 <td>
                     <span class="edit-btn" onclick="editarMaterial(${m.id})"></span>
                     <span class="delete-btn" onclick="eliminarMaterial(${m.id})"></span>
@@ -120,7 +127,7 @@ function abrirModalMaterial() {
 
     // Obtener valores por defecto
     const hoy = new Date().toISOString().split('T')[0];
-    const monedaPorDefecto = proyecto.monedaBase || 'EUR';
+    const monedaPorDefecto = (proyecto.monedaBase && MONEDAS[proyecto.monedaBase]) ? proyecto.monedaBase : 'EUR';
 
     let modalHtml = `
         <div class="modal-content modal-lg" style="max-width: 750px;">
@@ -161,8 +168,16 @@ function abrirModalMaterial() {
                 <div class="form-group">
                     <label>Moneda</label>
                     <select id="matMoneda" class="u-select-glass">
-                        ${Object.keys(MONEDAS).map(m => `<option value="${m}" ${m === monedaPorDefecto ? 'selected' : ''}>${m} - ${MONEDAS[m]}</option>`).join('')}
+                        ${Object.keys(MONEDAS).map(m => `<option value="${m}" ${m === monedaPorDefecto ? 'selected' : ''}>${m} - ${(MONEDAS[m] && MONEDAS[m].nombre) || MONEDAS[m]}</option>`).join('')}
                     </select>
+                </div>
+                <div class="form-group">
+                    <label>Estado de la compra</label>
+                    <select id="matEstadoCompra" class="u-select-glass">
+                        <option value="pendiente">No comprado</option>
+                        <option value="comprado">Comprado</option>
+                    </select>
+                    <small class="u-fs-10 u-color-muted">Indica si la compra ya se ha realizado</small>
                 </div>
             </div>
 
@@ -213,7 +228,6 @@ function abrirModalMaterial() {
                     <label> Mes de compra</label>
                     <input type="number" id="matMes" value="1" min="1" max="36" class="u-select-glass">
                     <small class="u-fs-10 u-color-muted">Mes planificado para la compra</small>
-                    <br><small class="u-fs-9 u-color-muted">Define en qué mes se contabiliza el gasto. El plazo de entrega cuenta desde este mes.</small>
                 </div>
             </div>
         `;
@@ -356,6 +370,17 @@ function abrirModalMaterial() {
                     <select id="matMonedaEnvio" class="u-select-glass">
                         ${Object.keys(MONEDAS).map(m => `<option value="${m}" ${m === monedaPorDefecto ? 'selected' : ''}>${m}</option>`).join('')}
                     </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label> Seguro de transporte (%)</label>
+                    <input type="number" id="matSeguro" value="0" step="0.5" class="u-select-glass">
+                </div>
+                <div class="form-group">
+                    <label> Seguro de transporte (fijo)</label>
+                    <input type="number" id="matSeguroFijo" value="0" step="0.5" class="u-select-glass">
                 </div>
             </div>
 
@@ -511,8 +536,12 @@ function guardarMaterial() {
         condicionesPago.plazoReferencia = document.getElementById('pagoMixtoReferencia').value;
     }
 
-    // Construir objeto base del material
+    const existente = id ? (proyecto.materiales || []).find(m => String(m.id) === String(id)) : null;
+    const estadoCompraValor = document.getElementById('matEstadoCompra')?.value === 'comprado' ? 'comprado' : 'pendiente';
+
+    // Construir objeto base del material (conserva campos no editados en el formulario)
     let nuevoMaterial = {
+        ...(existente || {}),
         id: id ? parseInt(id) : Date.now(),
         nombre: nombre,
         proveedor: document.getElementById('matProveedor').value.trim(),
@@ -520,6 +549,8 @@ function guardarMaterial() {
         cantidad: parseFloat(document.getElementById('matCantidad').value),
         costeUnitario: parseFloat(document.getElementById('matCosteUnitario').value),
         moneda: document.getElementById('matMoneda').value,
+        estadoCompra: estadoCompraValor,
+        estado: estadoCompraValor === 'comprado' ? 'recibido' : 'pedido',
         paisOrigen: paisOrigen,
         paisDestino: paisDestino,
 
@@ -536,6 +567,8 @@ function guardarMaterial() {
         incoterm: document.getElementById('matIncoterm').value,
         costeEnvio: parseFloat(document.getElementById('matCosteEnvio').value),
         monedaEnvio: document.getElementById('matMonedaEnvio').value,
+        seguroPorcentaje: parseFloat(document.getElementById('matSeguro')?.value) || 0,
+        seguroFijo: parseFloat(document.getElementById('matSeguroFijo')?.value) || 0,
 
         // Aranceles
         arancelPersonalizado: parseFloat(document.getElementById('matArancelPersonalizado').value),
@@ -547,8 +580,21 @@ function guardarMaterial() {
         condicionesPago: condicionesPago,
 
         // Seguimiento de pagos reales
-        pagosRealizados: []
+        pagosRealizados: existente?.pagosRealizados || []
     };
+
+    // Período según metodología (antes de calcular la fecha de recepción)
+    if (esAgile) {
+        nuevoMaterial.sprint = parseInt(document.getElementById('matSprint')?.value) || 1;
+        nuevoMaterial.historiaAsociada = document.getElementById('matHistoriaAsociada')?.value || '';
+        nuevoMaterial.mes = null;
+        nuevoMaterial.tipoGestion = 'agile';
+    } else {
+        nuevoMaterial.mes = parseInt(document.getElementById('matMes')?.value) || 1;
+        nuevoMaterial.sprint = null;
+        nuevoMaterial.historiaAsociada = null;
+        nuevoMaterial.tipoGestion = 'cascada';
+    }
 
     // Calcular fecha de recepción estimada
     if (proyecto.fechaInicio) {
@@ -569,45 +615,23 @@ function guardarMaterial() {
         }
     }
 
-    // Período según metodología
-    if (esAgile) {
-        nuevoMaterial.sprint = parseInt(document.getElementById('matSprint')?.value) || 1;
-        nuevoMaterial.historiaAsociada = document.getElementById('matHistoriaAsociada')?.value || '';
-        nuevoMaterial.mes = null;
-        nuevoMaterial.tipoGestion = 'agile';
-    } else {
-        nuevoMaterial.mes = parseInt(document.getElementById('matMes').value);
-        nuevoMaterial.sprint = null;
-        nuevoMaterial.historiaAsociada = null;
-        nuevoMaterial.tipoGestion = 'cascada';
-    }
-
     // Guardar o actualizar
     if (id) {
-        let index = proyecto.materiales.findIndex(m => m.id === parseInt(id));
+        let index = proyecto.materiales.findIndex(m => String(m.id) === String(id));
         if (index !== -1) proyecto.materiales[index] = nuevoMaterial;
     } else {
         if (!proyecto.materiales) proyecto.materiales = [];
         proyecto.materiales.push(nuevoMaterial);
     }
 
-    guardarProyecto();
-    renderizarMateriales();
-
-    if (esAgile && typeof calcularCostesPorSprint === 'function') {
-        setTimeout(() => calcularCostesPorSprint(), 500);
-    }
-
-    # Agregar evento de entrega al cronograma (para vista agenda/calendario)
-    # Usamos tipo 'entregable' para que aparezca en la agenda, no como tarea de Gantt
-    if (nuevoMaterial.plazoSuministro and nuevoMaterial.plazoSuministro > 0) {
+    // Alta automática de un entregable en la agenda si el material tiene plazo de suministro
+    if (nuevoMaterial.plazoSuministro && nuevoMaterial.plazoSuministro > 0) {
         const tareasExistentes = proyecto.elementosGantt || [];
         const idMaterial = nuevoMaterial.id;
-        const yaExiste = tareasExistentes.some(t => t.tipo === 'entregable' and t.nombre === nuevoMaterial.nombre);
-        if !yaExiste:
+        const yaExiste = tareasExistentes.some(t => t.tipo === 'entregable' && (t.nombre === ('Entrega: ' + nuevoMaterial.nombre) || String(t.id) === 'entrega_' + idMaterial));
+        if (!yaExiste) {
             const fechaBase = proyecto.fechaInicio ? new Date(proyecto.fechaInicio) : new Date();
-            const mesCompra = nuevoMaterial.mes or 1;
-            # Calcular fecha de inicio: fecha base + (mesCompra - 1) meses
+            const mesCompra = nuevoMaterial.mes || 1;
             const fechaInicio = new Date(fechaBase);
             fechaInicio.setMonth(fechaInicio.getMonth() + (mesCompra - 1));
             const inicioStr = fechaInicio.toISOString().split('T')[0];
@@ -627,10 +651,16 @@ function guardarMaterial() {
             };
             tareasExistentes.push(nuevo);
             proyecto.elementosGantt = tareasExistentes;
-            if type(autoScheduler) === 'function': autoScheduler(proyecto.elementosGantt);
+            if (typeof autoScheduler === 'function') autoScheduler(proyecto.elementosGantt);
+        }
     }
 
-    cerrarModalGeneric();
+    guardarProyecto();
+    renderizarMateriales();
+
+    if (esAgile && typeof calcularCostesPorSprint === 'function') {
+        setTimeout(() => calcularCostesPorSprint(), 500);
+    }
 
     cerrarModalGeneric();
 
@@ -653,8 +683,9 @@ function guardarMaterial() {
 }
 
     function editarMaterial(id) {
-    let material = proyecto.materiales.find(m => m.id === id);
+    let material = proyecto.materiales.find(m => String(m.id) === String(id));
     if (!material) return;
+    const estadoCompraMaterial = material.estadoCompra === 'comprado' || (material.estadoCompra == null && (material.estado === 'recibido' || material.estado === 'completo'));
 
     const esAgile = (proyecto.metodologia?.tipo === 'agile' || proyecto.metodologia?.tipo === 'mixto');
     const condiciones = material.condicionesPago || { tipo: 'contado' };
@@ -740,8 +771,16 @@ function guardarMaterial() {
                 <div class="form-group">
                     <label>Moneda</label>
                     <select id="matMoneda" class="u-select-glass">
-                        ${Object.keys(MONEDAS).map(m => `<option value="${m}" ${material.moneda === m ? 'selected' : ''}>${m} - ${MONEDAS[m]}</option>`).join('')}
+                        ${Object.keys(MONEDAS).map(m => { const sel = material.moneda ? material.moneda === m : m === ((proyecto.monedaBase && MONEDAS[proyecto.monedaBase]) ? proyecto.monedaBase : 'EUR'); return `<option value="${m}" ${sel ? 'selected' : ''}>${m} - ${MONEDAS[m].nombre || MONEDAS[m]}</option>`; }).join('')}
                     </select>
+                </div>
+                <div class="form-group">
+                    <label>Estado de la compra</label>
+                    <select id="matEstadoCompra" class="u-select-glass">
+                        <option value="pendiente" ${estadoCompraMaterial ? '' : 'selected'}>No comprado</option>
+                        <option value="comprado" ${estadoCompraMaterial ? 'selected' : ''}>Comprado</option>
+                    </select>
+                    <small class="u-fs-10 u-color-muted">Indica si la compra ya se ha realizado</small>
                 </div>
             </div>
 
@@ -800,7 +839,6 @@ function guardarMaterial() {
                 <div class="form-group">
                     <label> Mes de compra</label>
                     <input type="number" id="matMes" value="${material.mes || 1}" min="1" max="36" class="u-select-glass">
-                    <br><small class="u-fs-9 u-color-muted">Define en qué mes se contabiliza el gasto. El plazo de entrega cuenta desde este mes.</small>
                 </div>
             </div>
         `;
@@ -1014,6 +1052,17 @@ function guardarMaterial() {
     }, 100);
 }
 
+        function alternarEstadoCompra(id) {
+            const m = (proyecto.materiales || []).find(x => String(x.id) === String(id));
+            if (!m) return;
+            const esCompradoAhora = !(m.estadoCompra === 'comprado' || (m.estadoCompra == null && (m.estado === 'recibido' || m.estado === 'completo')));
+            m.estadoCompra = esCompradoAhora ? 'comprado' : 'pendiente';
+            m.estado = esCompradoAhora ? 'recibido' : 'pedido';
+            guardarProyecto();
+            renderizarMateriales();
+            mostrarToast(m.estadoCompra === 'comprado' ? `Material "${m.nombre}" marcado como comprado` : `Material "${m.nombre}" marcado como no comprado`, 'success');
+        }
+
         async function eliminarMaterial(id) {
             if ((await confirmarAccion({ mensaje: tApp('confirmar_eliminar_material'), textoConfirmar: 'Eliminar', tono: 'peligro' }))) { proyecto.materiales = proyecto.materiales.filter(m => m.id !== id); guardarProyecto(); renderizarMateriales(); mostrarToast(tApp('toast_eliminado'), 'success'); }
         }
@@ -1209,7 +1258,7 @@ function guardarMaterial() {
         }
 
         function mostrarPreviewPDF(items) {
-            const monedaPorDefecto = proyecto.monedaBase || 'EUR';
+            const monedaPorDefecto = (proyecto.monedaBase && MONEDAS[proyecto.monedaBase]) ? proyecto.monedaBase : 'EUR';
             let html = `
                 <div class="modal-content" style="max-width: 900px; max-height: 85vh; overflow-y: auto;">
                     <div class="modal-header">

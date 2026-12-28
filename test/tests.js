@@ -2094,6 +2094,21 @@ QUnit.test('sin tasa no se inventa ni se escribe en la configuración', assert =
     assert.false(tasasFaltantes().includes('USD'), 'una moneda con tasa no se registra');
 });
 
+QUnit.test('totalCompraMaterial suma cantidad, envío, seguro y aduana en moneda base', assert => {
+    global.tiposCambio = { EUR: 1, USD: 2 };
+    global.proyecto = { monedaBase: 'EUR' };
+    const total = totalCompraMaterial({
+        cantidad: 2, costeUnitario: 100, moneda: 'USD',
+        costeEnvio: 40, monedaEnvio: 'USD',
+        seguroPorcentaje: 10, gastosAduana: 10, monedaAduana: 'EUR'
+    });
+    // 2 × 50 € + envío 20 € + seguro 10 % de 100 € + aduana 10 € = 140 €
+    assert.strictEqual(total, 140);
+    assert.strictEqual(totalCompraMaterial(null), 0);
+    delete global.proyecto;
+    delete global.tiposCambio;
+});
+
 QUnit.module('Informe financiero');
 
 QUnit.test('los hitos de cobro del informe se ordenan por mes', assert => {

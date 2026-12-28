@@ -1826,6 +1826,8 @@
         .badge-progreso { background: rgba(255, 140, 0, 0.2); color: #FF8C00; }
         .badge-completado, .badge-entregado { background: rgba(0, 168, 89, 0.2); color: #81C784; }
         .badge-pais { background: rgba(0, 122, 255, 0.2); color: #007AFF; }
+        .material-estado-btn { border: 0; cursor: pointer; font-family: inherit; line-height: 1.2; }
+        .material-estado-btn:hover { filter: brightness(1.12); }
 
         /* Botones de edición */
         .edit-btn { background: rgba(255, 140, 0, 0.2); color: #FF8C00; padding: 4px 8px; border-radius: 6px; cursor: pointer; font-size: 12px; display: inline-block; margin-right: 4px; border: none; }
